@@ -21,19 +21,19 @@
       </ul>
       <ul>
         <li @mouseup="closeTabsToRight()">Close Tabs to the Right</li>
-        <li @mouseup="closeAllOtherTabs()">Close Other Tabs</li>  
+        <li @mouseup="closeAllOtherTabs()">Close Other Tabs</li>
       </ul>
     </template>
     <ul v-if="tags.includes('TabSection')">
       <li @mouseup="newTab()">New Tab</li>
       <li @mouseup="reopenTab()">Reopen Closed Tab</li>
-      <li @mouseup="closeCurrentTab()">Close Current Tab</li>  
+      <li @mouseup="closeCurrentTab()">Close Current Tab</li>
     </ul>
     <ul v-if="tags.includes('Selection')">
       <li @mouseup="copy()">Copy</li>
-      <li @mouseup="selectAll()">Select All</li>  
+      <li @mouseup="selectAll()">Select All</li>
       <li @mouseup="collectionSearch()">Search Collection</li>
-      <li @mouseup="googleSearch()">Search with Google</li>  
+      <li @mouseup="googleSearch()">Search with Google</li>
       <li v-if="selectionToUrl" @mouseup="$openLink(selectionToUrl, true)">Goto {{selectionToUrl}}</li>
       <li v-for="(action, index) in actionsText" :key="index" @mouseup="bind(action.cb, $event)" v-text="action.title"></li>
     </ul>
@@ -41,7 +41,7 @@
       <ul>
         <li @mouseup="cut()">Cut</li>
         <li @mouseup="copy()">Copy</li>
-        <li @mouseup="paste()">Paste</li>  
+        <li @mouseup="paste()">Paste</li>
       </ul>
       <ul>
         <li @mouseup="deleteText()">Delete</li>
@@ -57,7 +57,7 @@
       <li v-for="(action, index) in actionsLink" :key="index" @mouseup="bind(action.cb, $event)" v-text="action.title"></li>
     </ul>
     <ul v-if="tags.includes('Image')">
-      <li v-for="(action, index) in actionsImage" :key="index" @mouseup="bind(action.cb, $event)" v-text="action.title"></li>
+      <li v-for="(action, index) in visibleActionsImage" :key="index" @mouseup="bind(action.cb, $event)" v-text="action.title"></li>
     </ul>
     <ul v-if="actionsEx.length">
       <li v-for="(action, index) in actionsEx" :key="index" @mouseup="bind(action.cb, $event)" v-text="action.title"></li>
@@ -109,6 +109,40 @@ export default {
           cb() { clipboard.writeText(this.$mspaFileStream(this.target.src)) }
         }
       ],
+      // Images rendered from data: urls (like GifSeeker frames) have no file on disk
+      actionsDataImage: [
+        {
+          title: "Open File",
+          needsSrcOrig: true,
+          cb() { shell.openPath(this.$mspaFileStream(this.target.dataset.srcOrig)) }
+        },
+        {
+          title: "Open in Folder",
+          needsSrcOrig: true,
+          cb() { shell.showItemInFolder(this.$mspaFileStream(this.target.dataset.srcOrig)) }
+        },
+        {
+          title: "Save Original Image",
+          needsSrcOrig: true,
+          cb() { ipcRenderer.invoke('save-file', {url: this.$mspaFileStream(this.target.dataset.srcOrig)}) }
+        },
+        {
+          title: "Save Frame",
+          cb() { ipcRenderer.invoke('save-file', {
+            url: this.$mspaFileStream(this.target.src),
+            framename: this.target.dataset.frameName
+          }) }
+        },
+        {
+          title: "Copy Image",
+          cb() { ipcRenderer.invoke('copy-image', {url: this.$mspaFileStream(this.target.src)}) }
+        },
+        {
+          title: "Copy Original Image Path",
+          needsSrcOrig: true,
+          cb() { clipboard.writeText(this.$mspaFileStream(this.target.dataset.srcOrig)) }
+        }
+      ],
       actionsLink: [],
       actionsText: [],
       actionsEx: [],
@@ -119,6 +153,13 @@ export default {
     }
   },
   computed: {
+    visibleActionsImage() {
+      if (this.target && this.target.src && !this.target.src.startsWith('data:'))
+        return this.actionsImage
+      // Only some data: images know the file they came from
+      const hasSrcOrig = Boolean(this.target && this.target.dataset.srcOrig)
+      return this.actionsDataImage.filter(action => hasSrcOrig || !action.needsSrcOrig)
+    },
     selectionToUrl(){
       this.target;
       const query = window.getSelection().toString().trim().replace(/[^ -~]+/g, "")
@@ -220,7 +261,7 @@ export default {
       if (document.activeElement !== box) {
         this.clickPos = {x: e.clientX, y: e.clientY}
         this.target = target
-        
+
         if (target.id == 'tabNavigation' || target.closest('#tabNavigation')) this.tags.push('History')
         else if (target.classList.contains('tab') || target.parentNode.classList.contains('tab')) this.tags.push('Tab')
         else if (target.id == 'tabSection' || target.classList.contains('newTabButton')) this.tags.push('TabSection')
@@ -244,14 +285,14 @@ export default {
           const boxWidth = box.clientWidth
           const boxHeight = box.clientHeight
 
-          box.style.left = 
-              (boxX + boxWidth > page.scrollLeft + page.clientWidth 
-              ? page.scrollLeft + page.clientWidth - boxWidth 
+          box.style.left =
+              (boxX + boxWidth > page.scrollLeft + page.clientWidth
+              ? page.scrollLeft + page.clientWidth - boxWidth
               : boxX) + 'px'
 
-          box.style.top = 
-              (boxY + boxHeight > page.scrollTop + page.clientHeight 
-              ? boxY - boxHeight 
+          box.style.top =
+              (boxY + boxHeight > page.scrollTop + page.clientHeight
+              ? boxY - boxHeight
               : boxY) + 'px'
           box.focus()
         })
@@ -266,7 +307,7 @@ export default {
       this.target = undefined
       this.targetAnchor = undefined
       this.$el.style.display = 'none'
-      
+
       if (this.partnerEl) {
         if (this.wasClicked || !document.hasFocus()) {
           this.wasClicked = false

@@ -1,7 +1,13 @@
 <template>
-  <img v-if="frames && frames.length == 1" :src="frame.dataURL" />
+  <img v-if="frames && frames.length == 1"
+    :src="frame.dataURL"
+    :data-src-orig="src" :data-frame-name="frame_name"
+  />
   <div v-else class="wrapper">
-    <img v-if="frame" :src="frame.dataURL" />
+    <img v-if="frame"
+      :src="frame.dataURL"
+      :data-src-orig="src" :data-frame-name="frame_name"
+    />
     <!-- <img v-else :src="$getResourceURL(src)" :style="{'padding-bottom': '20px'}" /> -->
     <div v-else :style="{width: '650px', height: '450px', 'padding-bottom': '20px'}" />
     <div class='controls' v-if="frames.length > 1">
@@ -89,6 +95,12 @@ export default {
   computed: {
     frame() {
       return this.frames[this.selected_index]
+    },
+    frame_name() {
+      const name = this.src.slice(Math.max(this.src.lastIndexOf('/'), this.src.lastIndexOf('\\')) + 1)
+      const dot = name.lastIndexOf('.')
+      const stem = dot > 0 ? name.slice(0, dot) : name
+      return `${stem}-${this.selected_index}`
     }
   },
   methods: {
@@ -139,7 +151,7 @@ div.wrapper {
   .filmstrip {
     display: flex;
     max-width: 650px;
-    overflow-x: scroll;
+    overflow-x: auto;
 
     > img {
       flex: 1 1;
@@ -149,12 +161,16 @@ div.wrapper {
       image-rendering: auto !important;
       margin: 4px;
 
-      &.clickable {
-        cursor: pointer;
-      }
+      border-bottom: 4px solid transparent;
+      transition: border-color 0.15s ease;
 
       &.active {
-        filter: drop-shadow(2px 4px 6px black);
+        // filter: drop-shadow(2px 4px 6px black);
+        border-bottom-color: gold;
+      }
+
+      &.clickable {
+        cursor: pointer;
       }
     }
   }

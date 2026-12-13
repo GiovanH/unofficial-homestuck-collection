@@ -55,7 +55,7 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true } },
   {
     scheme: 'assets',
-    privileges: { 
+    privileges: {
       standard: true,
       secure: true,
       supportFetchAPI: true,
@@ -175,14 +175,14 @@ var menuTemplate = [
       {
         label: 'Next Tab (Alternate)',
         accelerator: 'CmdOrCtrl+PageDown',
-        visible: false,   
+        visible: false,
         acceleratorWorksWhenHidden: true,
         click: () => {if (win) win.webContents.send('TABS_CYCLE', {amount: 1})}
       },
       {
         label: 'Previous Tab (Alternate)',
         accelerator: 'CmdOrCtrl+PageUp',
-        visible: false,   
+        visible: false,
         acceleratorWorksWhenHidden: true,
         click: () => {if (win) win.webContents.send('TABS_CYCLE', {amount: -1})}
       },
@@ -275,7 +275,7 @@ async function loadArchiveData(){
 
   if (win) win.webContents.send('SET_LOAD_STAGE', "PATCHES")
   logger.info("Loading patches")
-  
+
   if (win) win.webContents.send('SET_LOAD_STAGE', "LOADED_ARCHIVE_VANILLA")
   return data
 }
@@ -362,7 +362,7 @@ if (is_first_run) {
   // If anything fails to load, the application will start in setup mode. This will always happen on first boot! It also covers situations where the assets failed to load.
   // Specifically, the render process bases its decision on whether archive is defined or not. If undefined, it loads setup mode.
   port = undefined
-  
+
   // Throw together a neutered menu for setup mode
   menuTemplate = [
     {
@@ -524,10 +524,24 @@ ipcMain.on('win-close-sync', (e) => {
 })
 
 ipcMain.handle('save-file', async (event, payload) => {
+  // payload.url is a local file path, or a data: url passed through as-is
+  const dataUrl = payload.url.match(/^data:image\/(\w+)[^,]*?(;base64)?,(.*)$/)
+  const stem = payload.framename || "image"
   const newPath = dialog.showSaveDialogSync(win, {
-    defaultPath: path.basename(payload.url)
+    defaultPath: dataUrl ? `${stem}.${dataUrl[1]}` : path.basename(payload.url)
   })
-  if (newPath) fs.createReadStream(payload.url).pipe(fs.createWriteStream(newPath))
+  if (!newPath) return
+  try {
+    if (dataUrl) {
+      const body = dataUrl[2] ? Buffer.from(dataUrl[3], 'base64') : decodeURIComponent(dataUrl[3])
+      await fs.promises.writeFile(newPath, body)
+    } else {
+      await fs.promises.copyFile(payload.url, newPath)
+    }
+  } catch (e) {
+    logger.error("Couldn't save", payload.url, "to", newPath, e)
+    dialog.showMessageBoxSync(win, {type: 'error', title: 'Save failed', message: `Couldn't save the file: ${e.message}`})
+  }
 })
 
 ipcMain.handle('inspect-element', async (event, payload) => {
@@ -593,7 +607,7 @@ ipcMain.handle('locate-assets', async (event, payload) => {
         })
         if (confirmation == 0) {
           store.set('assetDir', newPath[0])
-        
+
           if (!isDevelopment) {
             app.relaunch()
             app.exit()
@@ -627,7 +641,7 @@ ipcMain.handle('pick-new-file', async (event, payload) => {
   })
   return newPath
 })
- 
+
 ipcMain.handle('pick-directory', async (event, payload) => {
   const newPath = dialog.showOpenDialogSync(win, {
     defaultPath: '',
@@ -643,7 +657,7 @@ ipcMain.handle('restart', async (event) => {
   if (isDevelopment) {
     logger.info("Got relaunch request, but refusing to relaunch app in development environment")
   } else {
-    app.relaunch() 
+    app.relaunch()
   }
   app.exit()
 })
@@ -679,7 +693,7 @@ ipcMain.handle('prompt-okay-cancel', async (event, args) => {
 
 ipcMain.handle('steam-open', async (event, browserUrl) => {
   const steamUrl = browserUrl.replace(/http(s){0,1}:\/\/[\w.]*steampowered.com\/app/i, 'steam://url/StoreAppPage')
-  
+
   if (app.getApplicationNameForProtocol(steamUrl)) {
     await shell.openExternal(steamUrl)
   } else {
@@ -801,20 +815,20 @@ async function createWindow () {
   win.webContents.on('update-target-url', (event, new_url) => {
     win.webContents.send('update-target-url', new_url)
   })
-  
+
   // Resolve asset URLs
-  
+
   // You can only have one of these, so all behavior has to go in here.
   // Yes, it's a pain.
   win.webContents.session.webRequest.onBeforeRequest({
     urls: [
       // 'assets://*/*',  // yes, both
 
-      '*://*.mspaintadventures.com/*', 
+      '*://*.mspaintadventures.com/*',
       "assets://*/*",  // yes, both
-      "http://www.turner.com/planet/mp3/cp_close.mp3", 
-      "http://fozzy42.com/SoundClips/Themes/Movies/Ghostbusters.mp3", 
-      "http://pasko.webs.com/foreign/Aerosmith_-_I_Dont_Wanna_Miss_A_Thing.mp3", 
+      "http://www.turner.com/planet/mp3/cp_close.mp3",
+      "http://fozzy42.com/SoundClips/Themes/Movies/Ghostbusters.mp3",
+      "http://pasko.webs.com/foreign/Aerosmith_-_I_Dont_Wanna_Miss_A_Thing.mp3",
       "http://www.timelesschaos.com/transferFiles/618heircut.mp3",
       "*://asset.uhc/*",
       "*://*.sweetcred.com/*"
