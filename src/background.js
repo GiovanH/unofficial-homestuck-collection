@@ -544,6 +544,9 @@ ipcMain.handle('locate-assets', async (event, payload) => {
   })
   if (newPath) {
     let validated = true
+    // loadArchiveData and getFlashPath read the global, so reassign assetDir
+    // but restore it to previous on error
+    const prevAssetDir = assetDir
     try {
       // If there's an issue with the archive data, this should fail.
       assetDir = newPath[0]
@@ -555,6 +558,7 @@ ipcMain.handle('locate-assets', async (event, payload) => {
       if (!fs.existsSync(flashPath)) throw Error(`Flash plugin not found at '${flashPath}'`)
     } catch (error) {
       logger.debug(error)
+      assetDir = prevAssetDir
 
       if (error.code === 'EPERM') {
         dialog.showMessageBoxSync(win, {
@@ -594,6 +598,8 @@ ipcMain.handle('locate-assets', async (event, payload) => {
             app.relaunch()
             app.exit()
           }
+        } else {
+          assetDir = prevAssetDir
         }
       } else return newPath[0]
     } else {
@@ -819,10 +825,12 @@ async function createWindow () {
       const reply_channel = 'RESOURCES_RESOLVE_ASSETS_PROTOCOL' + details.url
       win.webContents.send('RESOURCES_RESOLVE_ASSETS_PROTOCOL', reply_channel, details.url)
       ipcMain.once(reply_channel, (event, redirectURL) => {
-        if (details.url == redirectURL) {
-          const err = `${details.url} is assets url, resolved protocol to ${redirectURL} but is an infinite loop!`
-          logger.error(err)
-          throw Error(err)
+        // Every path must call callback, or the request hangs
+        if (!redirectURL) {
+          callback({cancel: true})
+        } else if (details.url == redirectURL) {
+          logger.error(`${details.url} is assets url, resolved protocol to ${redirectURL} but is an infinite loop!`)
+          callback({cancel: true})
         } else {
           // logger.info(details.url, "is assets url, resolved protocol to", redirectURL)
           const redirect_callback = {redirectURL}
@@ -835,19 +843,22 @@ async function createWindow () {
       const reply_channel = 'RESOURCES_RESOLVE_URL' + details.url
       win.webContents.send('RESOURCES_RESOLVE_URL', reply_channel, details.url)
       ipcMain.once(reply_channel, (event, destination_url) => {
-        if (details.url == destination_url) {
-          const err = `${details.url} is not assets url, resolving resource to ${destination_url} but is an infinite loop!`
-          logger.error(err)
-          throw Error(err)
+        if (!destination_url) {
+          callback({cancel: true})
+        } else if (details.url == destination_url) {
+          logger.error(`${details.url} is not assets url, resolving resource to ${destination_url} but is an infinite loop!`)
+          callback({cancel: true})
         } else {
           // Okay
           const redirect_callback = {
             redirectURL: destination_url
           }
           // logger.info(details.url, "is not assets url, resolving resource to", destination_url)
-          if (details.resourceType == "subFrame")
+          if (details.resourceType == "subFrame") {
+            // Open it as a tab instead of in the frame
             win.webContents.send('TABS_PUSH_URL', destination_url)
-          else
+            callback({cancel: true})
+          } else
             callback(redirect_callback)
         }
       })

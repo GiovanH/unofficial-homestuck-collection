@@ -574,13 +574,17 @@ module.exports = {
     logger.info("Resources initialized to", assets_root)
 
     const ipcRenderer = require('IpcRenderer')
-    ipcRenderer.on('RESOURCES_RESOLVE_ASSETS_PROTOCOL', (event, reply_channel, url) => {
-      event.sender.send(reply_channel, resolveAssetsProtocol(url))
-    })
-    ipcRenderer.on('RESOURCES_RESOLVE_URL', (event, reply_channel, url) => {
-      if (url) event.sender.send(reply_channel, resolveURL(url))
-      else return url
-    })
+    // The main process holds the request open until we reply, so always reply
+    const replyWith = resolve => (event, reply_channel, url) => {
+      try {
+        event.sender.send(reply_channel, resolve(url))
+      } catch (e) {
+        logger.error("Couldn't resolve", url, e)
+        event.sender.send(reply_channel, undefined) // Cancels the request
+      }
+    }
+    ipcRenderer.on('RESOURCES_RESOLVE_ASSETS_PROTOCOL', replyWith(resolveAssetsProtocol))
+    ipcRenderer.on('RESOURCES_RESOLVE_URL', replyWith(resolveURL))
   },
   isReady(){
     return assets_root !== undefined
