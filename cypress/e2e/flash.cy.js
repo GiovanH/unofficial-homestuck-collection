@@ -11,14 +11,15 @@ const getIframeWindow = (options) => {
 
 const getRuffleCanvas = (options) => {
   options = options || {}
+  // Ruffle mutates dom while loading. have to re-query path
+  const findCanvas = iframe => {
+    const ruffle = iframe.contentDocument && iframe.contentDocument.querySelector('ruffle-object')
+    return ruffle && ruffle.shadowRoot && ruffle.shadowRoot.querySelector('canvas')
+  }
   return cy
     .get(options.frameSelector || 'iframe.mediaembed')
-      .its('0.contentDocument').should('exist')
-        .its('body').should('not.be.undefined')
-          .find('ruffle-object')
-            .shadow()
-              .find('canvas')
-              .should('exist')
+    .should($iframe => expect(findCanvas($iframe[0]), 'ruffle canvas').to.exist)
+    .then($iframe => cy.wrap(findCanvas($iframe[0])))
 }
 
 const waitForFlashLoad = () => {
@@ -62,7 +63,12 @@ describe('ruffle fallback', () => {
   })
 
   it("Ruffle fallback", () => {
-    assert.fail('not implemented')
+    // webapp always enables ruffle. this isn't particularly useful
+    cy.jumpBoxNav('/mspa/005919')
+    cy.get('iframe.mediaembed')
+      .invoke('attr', 'srcdoc')
+      .should('contain', 'ruffle')
+    waitForFlashLoad()
   })
 })
 

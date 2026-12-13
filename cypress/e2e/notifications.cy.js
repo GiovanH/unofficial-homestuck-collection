@@ -118,8 +118,21 @@ describe('notifications', () => {
   })
 
   describe('minor', () => {
+    // 001942 triggers one news post
     it("respects setting", () => {
-      assert.fail("not implemented")
+      // newReaderToPage resets storage, so change the setting after it
+      for (const enabled of [true, false]) {
+        cy.newReaderToPage('001942')
+        cy.window().then((win) => cy.writeSetting(win, 'subNotifications', enabled))
+        cy.jumpBoxNav('/mspa/001943')
+        if (enabled) {
+          cy.contains('li.notif', 'News posted').should('exist')
+        } else {
+          // eslint-disable-next-line cypress/no-unnecessary-waiting
+          cy.wait(2000)
+          cy.contains('li.notif', 'News posted').should('not.exist')
+        }
+      }
     })
   })
 })

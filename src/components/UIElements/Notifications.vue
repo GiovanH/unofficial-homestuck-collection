@@ -261,6 +261,8 @@ export default {
   position: absolute;
   overflow: hidden;
   width: 400px;
+  // Room for .close
+  padding-left: 35px;
   height: 100%;
   pointer-events: none;
 

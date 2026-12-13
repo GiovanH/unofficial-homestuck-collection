@@ -253,15 +253,29 @@ describe('system settings', () => {
 
   it("Reduce Motion", () => {
     cy.window().then((win) => {
-      cy.writeSetting(win, 'cursedHistory', false)
-      assert.fail('not implemented')
+      cy.writeSetting(win, 'reducedMotion', false)
+      cy.jumpBoxNav('/mspa/001901')
+      cy.get('img.mediaembed[src$="/00001.gif"]').should('exist')
+
+      cy.writeSetting(win, 'reducedMotion', true)
+      cy.get('img[src^="data:image/png"]', {timeout: 15000}).should('exist')
+      cy.get('img.mediaembed[src$="/00001.gif"]').should('not.exist')
+
+      cy.writeSetting(win, 'reducedMotion', false)
     })
   })
 
   it("Enhanced flash effects", () => {
+    // TODO: really test these effects, not just the comment
+    cy.newReaderToPage('001931') // First flash page
     cy.window().then((win) => {
-      cy.writeSetting(win, 'cursedHistory', false)
-      assert.fail('not implemented')
+      for (const value of [true, false]) {
+        cy.writeSetting(win, 'jsFlashes', value)
+        cy.get('iframe.mediaembed')
+          .invoke('attr', 'srcdoc')
+          .should('contain', `// JS Enhancements: ${value}`)
+      }
+      cy.writeSetting(win, 'jsFlashes', true)
     })
   })
 })

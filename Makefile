@@ -108,7 +108,7 @@ docker:
 # E2E tests against a running webapp (make serve, make webapp-host, or docker), default http://localhost:8080
 .PHONY: cypress
 cypress:
-	yarn run cypress run
+	env ELECTRON_EXTRA_LAUNCH_ARGS=--mute-audio yarn run cypress run
 
 .PHONY: help
 help:
