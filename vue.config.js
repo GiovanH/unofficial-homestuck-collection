@@ -1,17 +1,22 @@
 const webpack = require('webpack')
 const { execSync } = require('child_process')
 
-const git_branch = execSync('git rev-parse --abbrev-ref HEAD').toString()
+function gitOutput(cmd) {
+  // Special pipeline builds have no .git
+  try {
+    return execSync(cmd, {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim()
+  } catch (e) {
+    return undefined
+  }
+}
+
+const git_branch = gitOutput('git rev-parse --abbrev-ref HEAD') || "nobranch"
 
 var build_info = {
-  'process.env.BUILD_BRANCH': JSON.stringify(
-    git_branch.trim()
-  ),
+  'process.env.BUILD_BRANCH': JSON.stringify(git_branch),
   'process.env.BUILD_DATE': JSON.stringify(new Date().toISOString()),
   'process.env.BUILD_PLATFORM': JSON.stringify(process.platform),
-  'process.env.BUILD_GIT_REVISION': JSON.stringify(
-    execSync('git rev-parse HEAD').toString().trim()
-  )
+  'process.env.BUILD_GIT_REVISION': JSON.stringify(gitOutput('git rev-parse HEAD') || "norev")
 }
 
 try {
@@ -23,6 +28,10 @@ try {
   build_info['process.env.BUILD_GIT_REMOTE'] = JSON.stringify("(no remote)")
   console.warn("No git remote")
 }
+
+// Browser build (webapp/browser.js) instead of electron. See Makefile `webapp`.
+const is_webapp = Boolean(process.env.UHC_WEBAPP)
+const webapp_asset_href = process.env.ASSET_PACK_HREF || '/assets/'
 
 module.exports = {
   configureWebpack: {
@@ -37,7 +46,9 @@ module.exports = {
         chunks: false,
         chunkModules: false,
         modules: false
-      }
+      },
+      // Webapp dev: asset pack served by `node webapp/server.js` (see Makefile `serve`)
+      proxy: is_webapp ? {'/assets': {target: 'http://localhost:8413'}} : undefined
     },
     // devtool: "source-map",
     devtool: "eval-source-map",
@@ -46,10 +57,18 @@ module.exports = {
         // Include the vue compiler so mods can use templates
         "vue$": "vue/dist/vue.esm.js",
         "@/*": "./src/*",
-        "IpcRenderer$": '/src/js/ipcRendererAlias.js'
+        "IpcRenderer$": (is_webapp ? require.resolve('./webapp/fakeIpc.js') : '/src/js/ipcRendererAlias.js')
       }
     },
-    plugins: [],
+    plugins: (is_webapp
+      // imods are served by webapp/server.js instead of extracted from the bundled tarball
+      ? [
+        new webpack.NormalModuleReplacementPlugin(
+          /imods\.tar\.gz$|crc_imods\.json$/,
+          require.resolve('./webapp/empty.json')
+        )
+      ]
+      : []),
     module: {
       rules: [{
           test: /\.(?:js|mjs|cjs)$/,
@@ -91,12 +110,12 @@ module.exports = {
       [build_info]
     )
 
-    if (process.env.ASSET_PACK_HREF) {
-      console.log("Replacing for asset href", process.env.ASSET_PACK_HREF)
+    if (is_webapp) {
+      console.log("Replacing for asset href", webapp_asset_href)
       const srl_options = options => {
         return {
           search: 'assets://',
-          replace: process.env.ASSET_PACK_HREF,
+          replace: webapp_asset_href,
           flags: 'g'
         }
       }

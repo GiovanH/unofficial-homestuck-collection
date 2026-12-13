@@ -37,3 +37,6 @@ rules:
   space-infix-ops: ["warn"]
   vue/require-component-is: ["off"]
   yoda: ["off", "never", { "exceptRange": true }]
+overrides:
+  - files: ["cypress/**/*.js"]
+    extends: ["plugin:cypress/recommended"]

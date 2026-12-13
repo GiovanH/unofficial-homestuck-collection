@@ -1,0 +1,132 @@
+// Entrypoint for webapp clients
+{%- set ASSET_PACK_HREF = ASSET_PACK_HREF|default(environ('ASSET_PACK_HREF')) or '/assets/' -%}
+{%- set APP_VERSION = APP_VERSION|default(environ('APP_VERSION')) -%}
+
+// browser.js is a generated file. Don't edit this file.
+// Edit browser.js.j2, then `make webapp/browser.js`
+
+// Shims
+const store = require('@/../webapp/localstore.js')
+const fakeIpc = require('@/../webapp/fakeIpc.js')
+
+// Global vars
+window.isWebApp = true
+window.localstore = store
+window.webAppAppVersion = "{{ APP_VERSION.strip() }}"
+window.webAppAssetPackHref = new URL("{{ ASSET_PACK_HREF }}", window.location.href).href
+
+// Default settings for new readers.
+window.webAppOpinionatedDefaults = {
+  // No flash plugin in browsers; always use Ruffle
+  ruffleFallback: true,
+  showAddressBar: false,
+  mspaMode: true,
+  useTabbedBrowsing: false,
+  // Mods (by folder/file name in the asset pack's mods/ directory) enabled by default
+  modListEnabled: [
+    // "tuhc-commentary"
+  ]
+}
+
+// Default settings for individual mods, keyed by mod id with the first "." replaced
+// by "-" (see getModStoreKey in src/mods.js). Only applied on a reader's first visit.
+window.webAppOpinionatedModDefaults = {
+  // "tuhc-commentary": {show_notes: false, hidename: true}
+}
+
+if (!store.has("mods")) {
+  store.set("mods", window.webAppOpinionatedModDefaults)
+}
+
+function lockmod(modjs) {
+  // Hidden mods are always enabled and don't show up in the mod list
+  modjs._internal = true
+  modjs.hidden = true
+  return modjs
+}
+
+// Mods bundled into the build, in addition to the ones in the asset pack.
+// Values are mod objects (or promises of them). Hidden ones are always enabled.
+window.webAppModJs = {
+  // Optional: fall back to remote copies of story media missing from the asset pack
+  'webFallback.js': require('@/../webapp/mod_fallback.js'),
+
+  // CHANGEME: Site customization layer. Add your own pages, hooks, and tweaks here.
+  siteopts: lockmod({
+    title: "Site customization layer",
+    author: "",
+    modVersion: 0.1,
+    // browserPages: {
+    //   // Example page, available at /about
+    //   'ABOUT': {
+    //     component: require('@/../webapp/about.vue').default
+    //   }
+    // },
+    // vueHooks: [
+    //   {
+    //     // Example component override: add the about page to the nav banner
+    //     matchName: "navBanner",
+    //     data: {
+    //       urls($super) {
+    //         $super[1] = ["/about", ...$super[1]]
+    //         return $super
+    //       },
+    //       labels($super) {
+    //         $super.mspa['/about'] = "ABOUT"
+    //         $super.A6A6['/about'] = "ABOUT"
+    //         return $super
+    //       }
+    //     }
+    //   }
+    //   {
+    //     matchName: "TabFrame",
+    //     methods: {
+    //       onFinishNavigate($super) {
+    //         $super()
+    //         if (window.goatcounter) window.goatcounter.count({path: this.tab.url, title: this.tab.title})
+    //       }
+    //     }
+    //   }
+    // ]
+  })
+}
+
+// See loadArchiveData in src/background.js.
+async function loadArchiveData() {
+  const fetchJson = async name => {
+    const response = await fetch(new URL(`archive/data/${name}.json`, window.webAppAssetPackHref))
+    if (!response.ok) throw new Error(`${response.status} loading archive/data/${name}.json`)
+    return response.json()
+  }
+
+  const names = ['version', 'mspa', 'social', 'news', 'music', 'comics', 'extras', 'tweaks']
+  const {version, ...files} = Object.fromEntries(
+    await Promise.all(names.map(async name => [name, await fetchJson(name)]))
+  )
+  const data = {
+    ...version,
+    ...files,
+    audioData: {},
+    flags: {},
+    mspfa: {}
+  }
+
+  const required_keys = ['mspa', 'social', 'news', 'music', 'comics', 'extras']
+  required_keys.forEach(key => {
+    if (!data[key]) throw new Error(`Archive object missing required key ${key}`)
+  })
+  return data
+}
+
+fakeIpc.on('RELOAD_ARCHIVE_DATA', () => {
+  fakeIpc.send('SET_LOAD_STATE', "LOADING")
+  loadArchiveData().then(data => {
+    fakeIpc.send('ARCHIVE_UPDATE', data)
+  }).catch(e => {
+    console.error("Error loading archive", e)
+    fakeIpc.send('SET_LOAD_STATE', "ERROR")
+    fakeIpc.send('SET_LOAD_ERROR', JSON.stringify({stack: e.stack, message: e.message}))
+  })
+})
+
+require('../src/main')

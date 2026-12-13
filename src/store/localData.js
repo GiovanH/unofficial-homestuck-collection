@@ -42,8 +42,10 @@ var store, log;
 if (!window.isWebApp) {
   const Store = require('electron-store')
   store = new Store({migrations})
-
   log = require('electron-log')
+} else {
+  store = require('@/../webapp/localstore.js')
+  log = require('@/../webapp/logPolyfill.js')
 }
 
 const LOADED_TAB_LIMIT = 10

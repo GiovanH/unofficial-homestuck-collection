@@ -38,3 +38,6 @@ webAppModTrees.json
 
 /tools/mspfa/*/
 /tools/mspfa/*.log
+
+# Local secrets
+.env

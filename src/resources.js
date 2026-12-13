@@ -111,6 +111,16 @@ function getResourceURL(request_url){
 
   let resource_url = request_url
 
+  if (isWebApp && assets_root) {
+    // Already resolved. The webapp serves assets from its own domain, so this would
+    // otherwise look like an app path and get resolved again (/assets/assets/...)
+    const assets_path = new URL(assets_root).pathname
+    if (request_url.startsWith(assets_root))
+      return request_url.replace(assets_root, "assets://")
+    if (request_url.startsWith(assets_path))
+      return request_url.replace(assets_path, "assets://")
+  }
+
   if (/\.[0-9a-f]{8}\..{3,4}$/.exec(request_url)) {
     logger.error("URL", request_url, "is webpacked! Replacing would break it. This probably means you're running getResourceURL somewhere you shouldn't!")
     return request_url // webpacked

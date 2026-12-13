@@ -444,7 +444,8 @@ export default {
         if (this.cursedText[url]) return this.cursedText[url]
 
         const request = new XMLHttpRequest()
-        request.open("GET", url, false) // `false` makes the request synchronous
+        const href = new URL(url.replace(/^\//, ''), window.webAppAssetPackHref).href
+        request.open("GET", href, false) // `false` makes the request synchronous
         request.send(null)
         if (request.status === 200) {
           this.cursedText[url] = request.responseText

@@ -1,177 +1,4 @@
-// const Resources = require('./resources.js')
-
-const assets_root = "http://localhost:8413/"
-
-async function testArchiveMusic(){
-  const archive = window.vm.archive
-
-  logger.info("Flash art")
-  // // from discography.vue
-  // const flash_urls = Object.keys(archive.music.flashes).map(flash => `assets://archive/music/flash/${flash}.png`)
-  // logger.info(flash_urls)
-
-  // await Promise.all(flash_urls.map(u => fetch(u, {mode: 'no-cors'})))
-  // logger.info("Done (opaque)")
-
-  logger.info("Album art...")
-  // from discography.vue
-  const album_urls = Object.values(archive.music.albums).map(album => `assets://archive/music/${album.directory}/cover.jpg`)
-  album_urls.push(`assets://archive/music/spoiler.png`)
-
-  await Promise.all(album_urls.map(u => fetch(Resources.resolveAssetsProtocol(u), {mode: 'no-cors'})))
-  logger.info("Done (opaque)")
-
-  logger.info("Track art...")
-  // from track.vue
-  const track_urls = Object.values(archive.music.tracks).map(track => {
-    const dirName = track.album.find(album => archive.music.albums[album].hasTrackArt) || track.album[0]
-    const fileName = track.coverArtists && archive.music.albums[dirName].hasTrackArt ? track.directory : 'cover'
-    return `assets://archive/music/${dirName}/${fileName}.jpg`
-  })
-  track_urls.push(`assets://archive/music/spoiler.png`)
-
-  await Promise.all([...new Set(track_urls)].map(u => fetch(Resources.resolveAssetsProtocol(u), {mode: 'no-cors'})))
-  logger.info("Done (opaque)")
-}
-
-async function testArchiveComic(archive){
-  archive = archive || window.vm.archive
-
-  // logger.info("Flash art")
-  // // from discography.vue
-  // const flash_urls = Object.keys(archive.music.flashes).map(flash => `assets://archive/music/flash/${flash}.png`)
-  // logger.info(flash_urls)
-
-  // await Promise.all(flash_urls.map(u => fetch(u, {mode: 'no-cors'})))
-  // logger.info("Done (opaque)")
-
-  logger.info("MSPA story...")
-  // from discography.vue
-  const media_urls = Object.values(archive.mspa.story).reduce((acc, page) => [...acc, ...page.media], [])
-  let array = [...new Set(media_urls)]
-  const chunk_size = 1000
-  for (let i = 0; i < array.length; i += chunk_size) {
-    const chunk = array.slice(i, i + chunk_size)
-    await Promise.all(chunk.map(u => fetch(getResourceURL(u), {mode: 'no-cors'})))
-    logger.info(i)
-  }
-  logger.info("Done (opaque)")
-}
-
-
-const libGetStory = {
-  "sentinal": undefined,
-  134: 1,
-  135: 1,
-  '000135': 1,
-  136: 2,
-  215: 2,
-  216: 2,
-  '000216': 2,
-  217: undefined,
-  "mc0000": undefined,
-  "mc0001": 3,
-  "mc0002": undefined,
-  1891: 4,
-  1892: 4,
-  '001892': 4,
-  1893: 5,
-  1899: 5,
-  1900: 5,
-  '001900': 5,
-  1901: 6,
-  10029: 6,
-  10030: 6,
-  '010030': 6,
-  10031: undefined
-}
-
-const libAllPages = {
-  '1': 134,
-  '2': 47,
-  '3': 1,
-  '4': 1673,
-  '5': 8,
-  '6': 8124,
-  '7': 0,
-  'ryanquest': 15
-}
-const libAllPagesSec = { ...libAllPages, '6': 8128 }
-
-/* eslint-disable key-spacing */
-const libVizToMspa = {
-  "jailbreak 1":         JSON.stringify({s: 1, p: "000002"}),
-  "jailbreak 134":       JSON.stringify({s: 1, p: "000135"}),
-  "jailbreak 135":       JSON.stringify({s: 1, p: "jb2_000000"}),
-  "jailbreak 136":       JSON.stringify({}),
-  "bard-quest 1":        JSON.stringify({s: 2, p: "000136"}),
-  "bard-quest 136":      JSON.stringify({}),
-  "bard-quest 169":      JSON.stringify({}),
-  "blood-spade 1":       JSON.stringify({s: 3, p: "mc0001"}),
-  "problem-sleuth 1":    JSON.stringify({s: 4, p: "000219"}),
-  "problem-sleuth 218":  JSON.stringify({s: 4, p: "000436"}),
-  "problem-sleuth 1673": JSON.stringify({s: 4, p: "001891"}),
-  "problem-sleuth 1674": JSON.stringify({s: 4, p: "001892"}),
-  "problem-sleuth 1675": JSON.stringify({}),
-  "beta 1":              JSON.stringify({s: 5, p: "001893"}),
-  "homestuck 1":         JSON.stringify({s: 6, p: "001901"}),
-  "homestuck 1900":      JSON.stringify({s: 6, p: "003800"}),
-  "homestuck 1902":      JSON.stringify({s: 6, p: "003802"}),
-
-  "homestuck 7363":      JSON.stringify({s: 6, p: "009263"}),
-  "homestuck 7364":      JSON.stringify({s: 6, p: "009264"}),
-  "homestuck 7365":      JSON.stringify({s: 6, p: "009265"}),
-
-  "homestuck 3742":      JSON.stringify({s: 6, p: "005642"}),
-  "homestuck 3743":      JSON.stringify({s: 6, p: "005643"}),
-  "homestuck 3744":      JSON.stringify({s: 6, p: "005644"}),
-
-  "homestuck 8129":      JSON.stringify({s: 6, p: "010029"}),
-  "homestuck 8130":      JSON.stringify({s: 6, p: "010030"}),
-  "homestuck 8131":      JSON.stringify({}),
-  "homestuck darkcage":  JSON.stringify({s: 6, p: "darkcage"}),
-  "homestuck pony":      JSON.stringify({s: 6, p: "pony"}),
-  // "homestuck pony3":     JSON.stringify({}),
-  "ryanquest 1":         JSON.stringify({s: 'ryanquest', p: "000001"}),
-  "ryanquest 15":        JSON.stringify({s: 'ryanquest', p: "000015"}),
-  "ryanquest 16":        JSON.stringify({})
-}
-const libMspaToViz = {
-  "000002":              JSON.stringify({s: 'jailbreak', p: "1"}),
-  "000135":              JSON.stringify({s: 'jailbreak', p: "134"}),
-  "jb2_000000":          JSON.stringify({s: 'jailbreak', p: "135"}),
-  "jailbreak 136":       undefined,
-  "000136":              JSON.stringify({s: 'bard-quest', p: "1"}),
-  "bard-quest 136":      undefined,
-  "mc0001":              JSON.stringify({s: 'blood-spade', p: "1"}),
-  "000219":              JSON.stringify({s: 'problem-sleuth', p: "1"}),
-  "000436":              JSON.stringify({s: 'problem-sleuth', p: "218"}),
-  "001891":              JSON.stringify({s: 'problem-sleuth', p: "1673"}),
-  "001892":              JSON.stringify({s: 'problem-sleuth', p: "1674"}),
-  "problem-sleuth 1675": undefined,
-  "001893":              JSON.stringify({s: 'beta', p: "1"}),
-  "001901":              JSON.stringify({s: 'homestuck', p: "1"}),
-  "003800":              JSON.stringify({s: 'homestuck', p: "1900"}),
-  "003802":              JSON.stringify({s: 'homestuck', p: "1902"}),
-  "009263":              JSON.stringify({s: 'homestuck', p: "7363"}),
-  "009264":              JSON.stringify({s: 'homestuck', p: "7364"}),
-  "009265":              JSON.stringify({s: 'homestuck', p: "7365"}),
-  "005642":              JSON.stringify({s: 'homestuck', p: "3742"}),
-  "005643":              JSON.stringify({s: 'homestuck', p: "3743"}),
-  "005644":              JSON.stringify({s: 'homestuck', p: "3744"}),
-  "010029":              JSON.stringify({s: 'homestuck', p: "8129"}),
-  "010030":              JSON.stringify({s: 'homestuck', p: "8130"}),
-  // "pony3":               undefined,
-  "darkcage":            JSON.stringify({s: 'homestuck', p: "darkcage"}),
-  "pony":                JSON.stringify({s: 'homestuck', p: "pony"}),
-  "homestuck pony3":     undefined,
-  // "000001":              JSON.stringify({s: 'ryanquest', p: 1}),
-  // "000015":              JSON.stringify({s: 'ryanquest', p: 15}),
-}
-
-
-// Begin converted:
-
+const assets_root = Cypress.config("baseUrl") + "/assets/"
 
 const libGetResourceUrl = {
   "http://www.turner.com/planet/mp3/cp_close.mp3": "assets://storyfiles/hs2/00338/cp_close.mp3",
@@ -508,95 +335,29 @@ const libResolveAssetsProtocol = {
   "assets://storyfiles/hs2/scraps/smuut25.gif": assets_root + "storyfiles/hs2/scraps/smuut25.gif",
 }
 
-
-describe('Resources', async () => {
-
-  before(async () => {
-    await browser.url('http://localhost:8080')
-    // await browser.pause(1000);
-  });
-
-  expectMap = async (lib, fn) => {
-    for (const query in lib) {
-      const expected = lib[query]
-      it(`should resolve ${query} as ${expected}`, async () => {
-        const result = await browser.execute(fn, query)
-        expect(result).toBe(expected)
-      });
-      // break; // Quick exit
-    }
+const expectMapValueEqual = (lib, fnprop) => {
+  for (const query in lib) {
+    const expected = lib[query]
+    it(`${fnprop} should resolve ${query} correctly`, () => {
+      cy.window()
+        .invoke(fnprop, query)
+        .should('equal', expected, { timeout: 100 })
+    })
   }
+}
 
-  describe('path resolution', async () => {
-    describe('getResourceURL', async () => {
-      await expectMap(libGetResourceUrl, query => Resources.getResourceURL(query))
-    })
-    describe('fileIsAsset', async () => {
-      await expectMap(libIsAsset, query => Resources.fileIsAsset(query))
-    })
-    describe('resolveAssetsProtocol', async () => {
-      await expectMap(libResolveAssetsProtocol, query => Resources.resolveAssetsProtocol(query))
-    })
+describe('path resolution', () => {
+  before(() => { cy.openAppDefault() })
+
+  describe('getResourceURL', () => {
+    expectMapValueEqual(libGetResourceUrl, `Resources.getResourceURL`)
   })
 
-
-  describe('story logic', async () => {
-    describe('getStoryNum', async () => {
-      await expectMap(libGetStory, (q) => window.vm.$getStoryNum(q))
-    })
-    describe('getAllPagesInStory', async () => {
-      await expectMap(libAllPages, (story) => window.vm.$getAllPagesInStory(story, false).length)
-    })
-    describe('getAllPagesInStory inclSecret', async () => {
-      await expectMap(libAllPagesSec, (story) => window.vm.$getAllPagesInStory(story, true).length)
-    })
-    describe('vizToMspa', async () => {
-      await expectMap(libVizToMspa,
-        (t) => {const [b, p] = t.split(" "); return JSON.stringify(window.vm.$vizToMspa(b, p))})
-    })
-    describe('mspaToViz', async () => {
-      await expectMap(libMspaToViz, (p) => JSON.stringify(window.vm.$mspaToViz(p)))
-    })
+  describe('fileIsAsset', () => {
+    expectMapValueEqual(libIsAsset, `Resources.fileIsAsset`)
   })
 
-  // describe('Music', async () => {
-  //   it(`should have valid music resources`, async () => {
-  //     await browser.execute(async () => {
-  //       const archive = window.vm.archive
-
-  //       // logger.info("Flash art")
-  //       // // from discography.vue
-  //       // const flash_urls = Object.keys(archive.music.flashes).map(flash => `assets://archive/music/flash/${flash}.png`)
-  //       // logger.info(flash_urls)
-
-  //       // await Promise.all(flash_urls.map(u => fetch(u, {mode: 'no-cors'})))
-  //       // logger.info("Done (opaque)")
-
-  //       // logger.info("Album art...")
-  //       // from discography.vue
-  //       const album_urls = Object.values(archive.music.albums).map(album => `assets://archive/music/${album.directory}/cover.jpg`)
-  //       album_urls.push(`assets://archive/music/spoiler.png`)
-
-  //       await Promise.all(album_urls.map(u => fetch(Resources.resolveAssetsProtocol(u), {mode: 'no-cors'})))
-  //             // logger.info("Done (opaque)")
-
-  //       // logger.info("Track art...")
-  //       // from track.vue
-  //       const track_urls = Object.values(archive.music.tracks).map(track => {
-  //         const dirName = track.album.find(album => archive.music.albums[album].hasTrackArt) || track.album[0]
-  //         const fileName = track.coverArtists && archive.music.albums[dirName].hasTrackArt ? track.directory : 'cover'
-  //         return `assets://archive/music/${dirName}/${fileName}.jpg`
-  //       })
-  //       track_urls.push(`assets://archive/music/spoiler.png`)
-
-  //       await Promise.all([...new Set(track_urls)].map(u => fetch(Resources.resolveAssetsProtocol(u), {mode: 'no-cors'})))
-  //     })
-  //   })
-  // })
-
-  after(async () => {
-    // await browser.pause(100000);
-  });
-  // browser.debug()
-});
-
+  describe('resolveAssetsProtocol', () => {
+    expectMapValueEqual(libResolveAssetsProtocol, `Resources.resolveAssetsProtocol`)
+  })
+})

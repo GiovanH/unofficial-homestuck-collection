@@ -41,14 +41,15 @@
 
   const ipcRenderer = require('IpcRenderer')
 
-  var mixins = []
+  var mixins = [Mods.getMainMixin()]
   var webFrame = undefined
 
   const DEBUG_LOAD_FOREVER = false
 
   if (!window.isWebApp) {
     webFrame = require('electron').webFrame
-    mixins = [Mods.getMainMixin()]
+  } else {
+    mixins.push(require('./resources.js').UrlFilterMixin)
   }
 
   export default {

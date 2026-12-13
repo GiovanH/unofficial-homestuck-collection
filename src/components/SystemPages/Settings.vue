@@ -619,7 +619,8 @@ export default {
         }, {
           model: "ruffleFallback",
           label: "Ruffle flash emulation fallback",
-          desc: "If the built-in flash player is non-functional, use the <a href='https://ruffle.rs/'>Ruffle</a> Flash emulator in place of Flash."
+          desc: "If the built-in flash player is non-functional, use the <a href='https://ruffle.rs/'>Ruffle</a> Flash emulator in place of Flash.",
+          platform_whitelist: ['electron'] // Browsers have no flash; webapp always uses Ruffle
         }
       ],
       retconList: [

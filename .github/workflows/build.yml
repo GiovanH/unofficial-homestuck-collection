@@ -2,6 +2,7 @@ name: Build electron releases
 
 env:
   NODE_VERSION: "18.20"
+  CYPRESS_INSTALL_BINARY: 0 # e2e tests only run locally against the webapp
 
 on:
   push:

@@ -41,13 +41,15 @@ if (!window.isWebApp) {
   log = require('electron-log')
   log.transports.console.format = '{scope} {text}'
   errorReporting.registerRenderLogger(log)
-
-  var {port, appVersion} = ipcRenderer.sendSync('STARTUP_GET_INFO')
-
-  Resources.init({
-    assets_root: `http://127.0.0.1:${port}/`
-  })
+} else {
+  log = require('@/../webapp/logPolyfill.js')
 }
+
+var {port, appVersion} = ipcRenderer.sendSync('STARTUP_GET_INFO')
+
+Resources.init({
+  assets_root: window.isWebApp ? window.webAppAssetPackHref : `http://127.0.0.1:${port}/`
+})
 
 // eslint-disable-next-line no-extend-native
 Number.prototype.pad = function(size) {

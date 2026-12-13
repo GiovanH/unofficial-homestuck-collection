@@ -5,6 +5,8 @@ const isWebApp = ((typeof window !== 'undefined') && window.isWebApp) || false
 if (!isWebApp) {
   const Store = require('electron-store')
   store = new Store()
+} else {
+  store = require('@/../webapp/localstore.js')
 }
 
 const new_issue_link = 'https://github.com/giovanh/unofficial-homestuck-collection/issues/new'
