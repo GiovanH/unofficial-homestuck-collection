@@ -123,7 +123,6 @@ function registerRenderLogger(log) {
       })
     }
   })
-  // throw Error('Render report test')
 }
 
 function registerMainLogger(log) {
@@ -136,7 +135,7 @@ function registerMainLogger(log) {
         message: `Uncaught error: '${error.message}'`,
         detail: error_dialog_msg,
         type: 'error',
-        buttons: ['Report', 'Ignore']
+        buttons: ['Ignore', 'Report']
       })
         .then((result) => {
           if (result.response === 1) {
@@ -149,7 +148,6 @@ function registerMainLogger(log) {
         })
     }
   })
-  // throw Error('Main report test')
 }
 
 export default {
