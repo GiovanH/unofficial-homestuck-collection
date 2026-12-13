@@ -286,3 +286,29 @@ describe('controversial content toggles', () => {
     })
   })
 })
+
+describe('new reader "enable controversial content" toggle', () => {
+  before(() => {
+    cy.openAppDefault()
+  })
+
+  // #663: notitty censors, so "enable controversial content" must not turn it on
+  // #655: the toggle has to reach saved settings, which the imods read
+  it("restores content and saves it", () => {
+    // Still a new reader, but far enough along to see a Bolin flash
+    cy.window().invoke('vm.$localData.root.NEW_READER_SET', '002600', '002601')
+    cy.jumpBoxNav('/settings')
+    cy.get('input[name=enableControversial]').click() // confirm() is auto-accepted
+    cy.get('input[name=enableControversial]')
+      .should('be.checked')
+      .and('not.have.prop', 'indeterminate', true)
+
+    cy.settingShouldEq('bolin', true)
+    cy.settingShouldEq('notitty', undefined)
+    // The archive reloads with the imods on after debounce
+    cy.jumpBoxNav('/mspa/002544')
+    cy.get('iframe.mediaembed.panel', {timeout: 15000})
+      .invoke({timeout: 15000}, 'attr', 'srcdoc')
+      .should('contain', '/hs2/00644/00644_bolin')
+  })
+})

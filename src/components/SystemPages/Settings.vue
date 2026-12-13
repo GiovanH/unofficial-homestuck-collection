@@ -112,7 +112,7 @@
             <dd >
               <select class="themeSelector"
                 v-model="$localData.settings.themeOverrideUI"
-                @change="$localData.root.saveLocalStorage()">
+                @change="onSettingsChanged()">
                 <option v-for="theme in themes" :value="theme.value" :key="theme.value+'!ui'">
                   {{ theme.text }}
                 </option>
@@ -121,7 +121,7 @@
                 <dt><label><input type="checkbox"
                   name="forceThemeOverrideUI"
                   v-model="$localData.settings.forceThemeOverrideUI"
-                  @click="$localData.root.saveLocalStorage()">
+                  @click="onSettingsChanged()">
                 Override page-specific theme changes</label></dt>
               </template>
             </dd>
@@ -193,7 +193,7 @@
           <div class="textOverrideSettings">
             <div class="knobs">
               <label>Font family:<br>
-                <select class="fontSelector" v-model="$localData.settings.textOverride.fontFamily" @change="$localData.root.saveLocalStorage()">
+                <select class="fontSelector" v-model="$localData.settings.textOverride.fontFamily" @change="onSettingsChanged()">
                   <option v-for="font in fonts" :value="font.value" :key="font.value">
                     {{ font.text }}
                   </option>
@@ -734,13 +734,13 @@ export default {
         'hqAudio'
       ],
       // Settings to opaquely set with controversial menu in new reader mode
+      // Not notitty: that one censors, so "enabling" it would hide content. this is the list "enable all" (blind) checks
       allControversial: [
         'bolin',
         'soluslunes',
         'unpeachy',
         'pxsTavros',
-        'cursedHistory',
-        'notitty'
+        'cursedHistory'
       ],
       enableAllControversialConfirmMsg: "This option restores the removed \"controversial material\" without detailed content warnings, to avoid spoilers. \n\n Are you sure you want to enable this option now?",
       debounce: false,
@@ -825,7 +825,7 @@ export default {
       // Disable override of the "forced" theme is default
       if (this.$localData.settings.themeOverride == "default")
         this.$localData.settings.forceThemeOverride = false
-      this.$localData.root.saveLocalStorage()
+      this.onSettingsChanged()
     },
     toggleDarkMode(){
       if (this.darkModeChecked) {
@@ -835,7 +835,7 @@ export default {
         // Check "dark mode style"
         this.$localData.settings.themeOverride = "dark"
       }
-      this.$localData.root.saveLocalStorage()
+      this.onSettingsChanged()
     },
     forceThemeOverrideUINewReader(){
       if (this.forceThemeOverrideUINewReaderChecked) {
@@ -847,15 +847,19 @@ export default {
         this.$localData.settings.themeOverrideUI = "mspa"
         this.$localData.settings.forceThemeOverrideUI = true
       }
-      this.$localData.root.saveLocalStorage()
+      this.onSettingsChanged()
+    },
+    setAllControversial(value) {
+      // eslint-disable-next-line no-return-assign
+      this.allControversial.forEach(key => this.$localData.settings[key] = value)
+      this.onSettingsChanged({archiveReload: true})
     },
     toggleAllControversial() {
       if (this.controversialAny) {
         // Normally checking an indeterminate checkbox enables it,
         // but we want to clear it instead.
         
-        // eslint-disable-next-line no-return-assign
-        this.allControversial.forEach(key => this.$localData.settings[key] = false)
+        this.setAllControversial(false)
         this.$el.querySelectorAll("input[name=enableControversial]").forEach(i => {i.checked = false})
       } else {
         const args = {
@@ -864,8 +868,7 @@ export default {
         }
         ipcRenderer.invoke('prompt-okay-cancel', args).then(answer => {
           if (answer === true) {
-            // eslint-disable-next-line no-return-assign
-            this.allControversial.forEach(key => this.$localData.settings[key] = true)
+            this.setAllControversial(true)
           } else {
             this.$el.querySelectorAll("input[name=enableControversial]").forEach(i => {i.checked = false})
           }
@@ -892,13 +895,8 @@ export default {
       if (setting == 'themeOverride' && this.$localData.settings.themeOverride == "default")
         this.$localData.settings.forceThemeOverride = false
 
-      // Call this before queueing archive reload
-      this.$localData.root.saveLocalStorage()
-
       // Some settings are just flags for mods to enable.
-      if (this.imod_flag_settings.includes(setting)) {
-        this.queueArchiveReload()
-      }
+      this.onSettingsChanged({archiveReload: this.imod_flag_settings.includes(setting)})
 
       if (this.electronMainSettings.includes(setting)) {
         setTimeout(() => {
@@ -937,6 +935,7 @@ export default {
         child.attributes['data-value'].value
       )
       this.$localData.settings[setting_key] = list_active
+      this.onSettingsChanged()
 
       // Calculte needReload
       let diff = [reordered_item]
@@ -959,6 +958,10 @@ export default {
         this.queueArchiveReload()
       }
     },
+    onSettingsChanged({archiveReload = false} = {}) {
+      this.$localData.root.saveLocalStorage()
+      if (archiveReload) this.queueArchiveReload()
+    },
     queueArchiveReload(){
       if (this.debounce) clearTimeout(this.debounce)
       this.debounce = setTimeout(this.archiveReload, 8000)
@@ -972,7 +975,6 @@ export default {
       this.$refs.modal.openMod(mod, (info_only || false))
     },
     forceReload: function() {
-      this.$localData.VM.saveLocalStorage()
       this.$localData.VM._saveLocalStorage()
       this.$root.loadState = "LOADING"
       ipcRenderer.invoke('reload')
