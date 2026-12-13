@@ -548,7 +548,7 @@ async function buildApi(mod) {
       onDidChange: (k, cb) => store_mods.onDidChange(getModStoreKey(mod._id, k), cb),
       clear: () => {
         this_store_cache = {}
-        store_mods.clear(getModStoreKey(mod._id, null))
+        store_mods.delete(getModStoreKey(mod._id))
       }
     }, 
     readFile(asset_path) {
