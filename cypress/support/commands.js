@@ -27,9 +27,27 @@
 
 // Program setup
 
+// Clean cutoffs between app sessions
+function retireApp(win) {
+  const root = win.vm && win.vm.$localData && win.vm.$localData.root
+  if (root) root.applySaveIfPending()
+  if (win.localstore) {
+    win.localstore.set = () => {} // every localstore write goes through set
+    win.appRetired = true
+  }
+}
+
+// Use instead of cy.session to do UHC localdata saves
+Cypress.Commands.add('switchSession', (...args) => {
+  cy.window({log: false}).then(retireApp)
+  cy.session(...args)
+  cy.window({log: false}).then(win => { if (win.appRetired) cy.reload() })
+})
+
 Cypress.Commands.add('factoryResetToWizard', () => {
   cy.window().then((win) => {
     // Leaving the VM alive will re-store our localStorage; clear it first!
+    retireApp(win)
     win.location.href = 'about:blank'
     cy.clearAllLocalStorage()
   })
@@ -37,7 +55,7 @@ Cypress.Commands.add('factoryResetToWizard', () => {
 })
 
 Cypress.Commands.add('setupDefault', () => {
-  cy.session(
+  cy.switchSession(
     "newReaderSession",
     () => {
       cy.factoryResetToWizard()
@@ -64,7 +82,7 @@ Cypress.Commands.add('setupDefault', () => {
 })
 
 Cypress.Commands.add('setupArchive', () => {
-  cy.session(
+  cy.switchSession(
     "archiveReaderSession",
     () => {
       cy.factoryResetToWizard()

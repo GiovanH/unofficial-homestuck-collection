@@ -55,7 +55,7 @@ describe('page link navigation', () => {
     cy.get('.nav1 > li > a').click();
     cy.pageMustBe('/', 'HOMEPAGE')
 
-    cy.get('.nav2 > :nth-child(2) > a').click();
+    cy.contains('.nav2 a', 'HELP').click();
     cy.pageMustBe('/help', 'HELP')
   })
 

@@ -42,6 +42,7 @@ export default {
       ipcRenderer.invoke('win-maximize')
     },
     close() {
+      this.$localData.root.applySaveIfPending()
       ipcRenderer.sendSync('win-close-sync')
 
       /*

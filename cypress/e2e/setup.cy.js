@@ -1,7 +1,7 @@
 describe('pageload', () => {
   it("New visits should load VM", () => {
     Cypress.session.clearAllSavedSessions()
-    cy.session("firstguest", () => {})
+    cy.switchSession("firstguest", () => {})
     cy.visit('/')
     cy.window()
       .its('vm')
@@ -25,7 +25,7 @@ describe('pageload', () => {
 
 describe('guest', () => {
   before(() => {
-    cy.session("guest", () => {})
+    cy.switchSession("guest", () => {})
   })
 
   it("New user should be shown setup page at /", () => {

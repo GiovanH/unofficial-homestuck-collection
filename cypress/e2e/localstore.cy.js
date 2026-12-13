@@ -77,3 +77,24 @@ describe('storage', () => {
     }
   })
 })
+
+describe('storage defaults and saving', () => {
+  it("factory reset restores the real defaults", () => {
+    // Fresh storage, so settings come straight from the defaults
+    cy.factoryResetToWizard()
+    cy.window().its('vm.$localData.root').then(root => {
+      root.NEW_READER_SET('005000', '005001')
+      root.clearLocalStorage()
+    })
+    cy.window().its('vm.$localData.settings.newReader.current').should('eq', '001901')
+  })
+
+  it("keeps changes made right before the page unloads", () => {
+    cy.setupDefault()
+    cy.visit('/')
+    // Saves are debounced by a second; reload well inside that window
+    cy.window().its('vm.$localData.root').invoke('NEW_READER_SET', '001950', '001951')
+    cy.reload()
+    cy.window().its('vm.$localData.settings.newReader.current').should('eq', '001950')
+  })
+})

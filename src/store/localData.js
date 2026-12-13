@@ -41,7 +41,7 @@ const migrations = {
 var store, log;
 if (!window.isWebApp) {
   const Store = require('electron-store')
-  store = new Store({migrations})
+  store = new Store()
   log = require('electron-log')
 } else {
   store = require('@/../webapp/localstore.js')
@@ -145,8 +145,12 @@ const DEFAULT_SAVEDATA = {
   ]
 }
 
+// backport structuredClone
+const fresh = defaults => JSON.parse(JSON.stringify(defaults))
+
 class LocalData {
   constructor(init) {
+    // Doesn't need fresh
     const data = init || {
       assetDir: '',
       tabData: DEFAULT_TABDATA,
@@ -246,11 +250,12 @@ class LocalData {
         reloadLocalStorage() {
           this.applySaveIfPending()
           const all = this.store.get()
+          // Does need fresh
           const back = {
             assetDir: all['assetDir'] || '',
-            saveData: all['saveData'] || DEFAULT_SAVEDATA,
-            settings: {...DEFAULT_SETTINGS, ...all['settings']},
-            tabData: all['tabData'] || DEFAULT_TABDATA
+            saveData: all['saveData'] || fresh(DEFAULT_SAVEDATA),
+            settings: {...fresh(DEFAULT_SETTINGS), ...all['settings']},
+            tabData: all['tabData'] || fresh(DEFAULT_TABDATA)
           }
 
           this.assetDir = back.assetDir
@@ -406,7 +411,7 @@ class LocalData {
             if (this.tabData.tabList.length > this.tabData.sortedTabList.length) this.TABS_RESYNC()
 
             this.TABS_SWITCH_TO(key)
-          } else console.warning(`Tried to duplicate nonexistent key '${target}'`)
+          } else console.warn(`Tried to duplicate nonexistent key '${target}'`)
         },
 
         TABS_SWITCH_TO(key = this.tabData.activeTabKey) {
@@ -705,6 +710,8 @@ export default {
   install (Vue, options) {
     const the_store = new LocalData()
     the_store.VM._migrateStorage(window.appVersion)
+
+    window.addEventListener('beforeunload', () => the_store.VM.applySaveIfPending())
 
     the_store.VM.reloadLocalStorage()
     // the_store.VM.saveLocalStorage()
