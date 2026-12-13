@@ -43,7 +43,7 @@
         </div>
       </div>
     </div>
-        
+
     <div class="card">
       <div class="cardContent">
         <div class="archiveCredits cardBody">
@@ -66,11 +66,11 @@
           <h3>Additional thanks</h3>
           <ul class="thanks">
             <li>
-              <a href="https://fontstruct.com/fontstructors/1639437/ducdat0507">ducdat0507</a> for 
+              <a href="https://fontstruct.com/fontstructors/1639437/ducdat0507">ducdat0507</a> for
               <a href="https://fontstruct.com/fontstructions/show/1880599/courierstuck">Courierstuck</a>
             </li>
             <li>
-              <a href="https://github.com/benwiley4000">Ben Wiley</a> for 
+              <a href="https://github.com/benwiley4000">Ben Wiley</a> for
               <a href="https://github.com/benwiley4000/gif-frames">gif-frames</a>
             </li>
           </ul>
@@ -78,21 +78,21 @@
           <h3>Legal</h3>
           <div class="legal prose">
   <pre>The Unofficial Homestuck Collection
-  Copyright (C) 2025 GiovanH
+  Copyright (C) 2026 GiovanH
 
   This program is free software: you can redistribute it and/or modify
   it under the terms of the <a href="https://www.gnu.org/licenses">GNU General Public License</a> as published by
   the Free Software Foundation, either version 3 of the License, or
   (at your option) any later version.
 
-  As per section 7, an additional requirement of this license is that all 
-  attribution and crediting must be preserved. Modifications that remove 
-  attribution or otherwise misrepresent the authorship or origin of material 
+  As per section 7, an additional requirement of this license is that all
+  attribution and crediting must be preserved. Modifications that remove
+  attribution or otherwise misrepresent the authorship or origin of material
   are not permitted and violate the license conditions.
   </pre>
             <hr />
             <!-- <p> -->
-              In (non legally-binding) summary, you may freely use and distribute the software, as well as modify it and distribute your changes and modified versions, so long as you do not restrict the rights of others to do the same. You must clearly notate any changes and provide links to the unmodified original, and not remove credits.
+              In (non legally-binding) summary, you may freely use and distribute the software, as well as modify it and distribute your changes and modified versions, so long as you do not restrict the rights of others to do the same. You must clearly notate any changes and provide links to the unmodified original, and not remove credits. You may not modify the license terms or the text of the license conditions: these same terms, including the attribution requirement, apply unchanged to every copy and fork.
             <!-- </p> -->
           </div>
         </div>
@@ -370,7 +370,7 @@ ul.thanks {
     justify-content: space-around;
     margin: 0 auto;
     width: 600px;
-    
+
     font-family: 'Courier New', Courier, monospace;
     font-weight: bold;
     font-size: 20px;
@@ -405,7 +405,7 @@ ul.thanks {
   dt {
     font-weight: normal;
   }
-    
+
   .title {
     width: 600px;
     margin: 0 auto;

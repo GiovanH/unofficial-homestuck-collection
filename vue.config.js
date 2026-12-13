@@ -153,7 +153,7 @@ module.exports = {
       builderOptions: {
         appId: "com.bambosh.unofficialhomestuckcollection",
         productName: "The Unofficial Homestuck Collection",
-        copyright: "Copyright © 2025 GiovanH",
+        copyright: "Copyright © 2026 GiovanH",
         directories: {
           buildResources: "build"
         },

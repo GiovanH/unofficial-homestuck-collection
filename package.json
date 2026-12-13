@@ -16,7 +16,7 @@
     "node": "18.20"
   },
   "version": "2.8.1",
-  "license": "GPL-3.0*",
+  "license": "GPL-3.0-or-later",
   "repository": "github:GiovanH/unofficial-homestuck-collection",
   "private": true,
   "scripts": {

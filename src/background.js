@@ -1,3 +1,4 @@
+// The Unofficial Homestuck Collection. GPL-3.0-or-later with additional terms; see LICENSE and NOTICE.
 'use strict'
 
 import fs from 'fs'
