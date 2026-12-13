@@ -1,0 +1,15 @@
+.git
+.env
+node_modules
+dist
+dist_electron
+install
+cypress
+tools
+dev.bambosh.UnofficialHomestuckCollection
+src/imods.tar.gz
+src/js/crc_imods.json
+webapp/browser.js
+webapp/*.exe
+*.sublime-*
+yarn-error.log

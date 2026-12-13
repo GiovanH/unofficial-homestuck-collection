@@ -101,6 +101,10 @@ webapp: install webapp/browser.js
 webapp-host:
 	env DIST_DIR=dist ASSET_DIR="${ASSET_DIR}" ASSET_PACK_URL="${ASSET_PACK_URL}" node webapp/server.js
 
+.PHONY: docker
+docker:
+	docker build -t unofficial-homestuck-collection-web .
+
 # E2E tests against a running webapp (make serve, make webapp-host, or docker), default http://localhost:8080
 .PHONY: cypress
 cypress:
