@@ -6,21 +6,34 @@ import json
 import logging
 import os
 import re
+import sys
+import traceback
 import typing
 import urllib.parse
 from urllib.parse import urlparse
-import urllib3.exceptions
 
-import bs4
-import requests
-import ruamel.yaml
-import urllib3
-from lib import TriadLogger, saveStreamChunked
+try:
+    import bs4
+    import requests
+    import ruamel.yaml
+    import urllib3
+    import urllib3.exceptions
+except ImportError as e:
+    sys.exit(
+        f"Missing the Python package '{e.name}'. Install the requirements with:\n"
+        "  python3 -m pip install -r requirements.txt"
+    )
+try:
+    from tqdm import tqdm  # type: ignore
+except ImportError:
+    def tqdm(iterator, *args, **kwargs):
+        yield from iterator
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 yaml = ruamel.yaml.YAML()
 
+logger: logging.Logger = logging.getLogger(__name__)
 
 # Sensible multiline representer
 def _str_presenter(dumper, data):
@@ -32,21 +45,17 @@ def _str_presenter(dumper, data):
 
 yaml.representer.add_representer(str, _str_presenter)
 
-try:
-    from tqdm import tqdm
-except ImportError:
-    def tqdm(iterator, *args, **kwargs):  # type: ignore[no-redef]  # noqa: ARG001
-        yield from iterator
 
 BBCode: typing.TypeAlias = str
+
+
+class StoryNotFound(Exception):
+    pass
 
 
 class Hacks():
     swflinks = True
     swflinks_vidreplace = True
-
-
-logger: logging.Logger = None  # type: ignore[assignment]
 
 # https://mspfa.com/?s=42186&p=13
 
@@ -79,11 +88,306 @@ logger: logging.Logger = None  # type: ignore[assignment]
 # x: The URL of the adventure's banner image
 # y: The adventure's CSS
 
+# Seconds to wait on a stalled connection before giving up
+TIMEOUT = 60
+
 RAW_FILES: dict[str, str] = {
     "y": "adventure.css",
     "j": "javascript.unverified.js",
     "v": "javascript.verified.js",
 }
+
+
+# --- Story download ---
+
+
+def downloadStory(
+    story_id: int,
+    offline: bool = True,
+    story_name: typing.Optional[str] = None
+) -> None:
+    global logger
+
+    req_resp: requests.models.Response = requests.request("POST", 'https://mspfa.com/', data={
+        "do": "story",
+        "s": str(story_id)
+    }, timeout=TIMEOUT)
+    if req_resp.status_code == 404:
+        raise StoryNotFound(story_id)
+
+    try:
+        req_resp.raise_for_status()
+        story_resp: dict = req_resp.json()
+    except (requests.exceptions.HTTPError, requests.exceptions.JSONDecodeError):
+        # Hack: parse story from MSPFA maintenance mode
+        maintenance_resp = requests.get(f"https://mspfa.com/?s={story_id}", timeout=TIMEOUT)
+        soup = bs4.BeautifulSoup(maintenance_resp.text, features="html.parser")
+        maintenance_data = soup.select("#maintenance-data")
+        if not maintenance_data:
+            raise
+        # Rescue from maintenance
+        story_resp = json.loads(maintenance_data[0].contents[0])  # type: ignore[arg-type]
+
+    if story_name is None:
+        # Safe slug of story name
+        story_name = re.sub(r'[<>:"/\\|?*]', '-', story_resp['n']).strip(' .')
+        assert isinstance(story_name, str)
+        if (not offline):
+            story_name += "_online"
+
+    assert isinstance(story_name, str)
+
+    logger = storyLogger(f"{story_id}-{story_name}")
+
+    os.makedirs(f"{story_name}", exist_ok=True)
+    with open(f"{story_name}/story_raw.json", "w", encoding="utf-8") as fp:
+        json.dump(story_resp, fp, indent=2)
+
+    # os.makedirs(f"{story_name}/json", exist_ok=True)
+    # os.makedirs(f"{story_name}/yaml", exist_ok=True)
+    # os.makedirs(f"{story_name}/html", exist_ok=True)
+    # os.makedirs(f"{story_name}/assets", exist_ok=True)
+    os.makedirs(f"{story_name}/img", exist_ok=True)
+
+    # Write blank file
+    open(f"{story_name}/links.txt", "w", encoding="utf-8").close()
+    if os.path.isfile(f"{story_name}/missing_urls.txt"):
+        os.unlink(f"{story_name}/missing_urls.txt")
+
+    # Thumbnail
+    if story_resp.get('o'):
+        story_resp['o'] = "assets://mspfa/" + saveImageAs(story_name, story_resp['o'], 'thumbnail')
+
+    adv_images: dict[str, str] = {}
+    page_list: list[dict] = story_resp['p']
+
+    # Save each page
+    for (pageno, page) in tqdm(enumerate(page_list, start=1), desc=story_name):
+        page["i"] = pageno
+
+        command = page['c']
+        page_bbcode = page['b']
+
+        html = bbToHTML(page_bbcode)
+        soup = bs4.BeautifulSoup(f"<h2>{command}</h2>\n{html}", features="html.parser")
+
+        with open(f"{story_name}/links.txt", "a", encoding="utf-8") as linklist:
+            linklist.writelines(a['href'] + '\n' for a in soup.find_all("a", href=True))
+
+        images = list(itertools.chain(
+            [i['src'] for i in soup.find_all("img")],
+            [f['src'] for f in soup.find_all("iframe", src=True)],
+            [o['data'] for o in soup.find_all("object", data=True)],
+            [o['value'] for o in soup.find_all("param", attrs={'name': "movie"}, value=True)],
+            [o['src'] for o in soup.find_all("source")],
+        ))
+        images += [
+            a['href'] for a in soup.find_all("a", href=True)
+            if any(a['href'].endswith(e) for e in ["swf", "mp4", "mp3", "png", "jpg", "gif", "jpeg", "webm"])
+        ]
+
+        weird_things = None
+        # soup.find_all("object", data=False)
+        if weird_things:
+            logger.warning(weird_things)
+
+        if Hacks.swflinks:
+            page['b'] = swfhack(pageno, page['b'], soup)
+
+        if offline:
+            # Download all resources for offline archival
+
+            for i, src in enumerate(images):
+                src = src.strip()
+
+                # adv_images[src] would be the image id it first appeared as
+                if adv_images.get(src, False):
+                    img_id = adv_images[src]
+                else:
+                    if len(images) <= 1:
+                        img_id = f"{pageno}"
+                    else:
+                        img_id = f"{pageno}_{i}"
+
+                adv_images[src] = img_id
+
+                try:
+                    if urlparse(src).netloc.endswith('youtube.com'):
+                        # TODO: Convert youtube videos from iframes to html5 media
+                        outpath = "assets://mspfa/" + saveYoutubeAs(story_name, src, img_id)
+                    else:
+                        outpath = "assets://mspfa/" + saveImageAs(story_name, src, img_id)
+                    # Replace text in source
+                    page['b'] = page['b'].replace(src, outpath)
+                except ImportError:
+                    logger.warning(f"Can't save the YouTube video on page {pageno} without yt_dlp; install it with `python3 -m pip install yt_dlp`")
+                    with open(f"{story_name}/missing_urls.txt", "a", encoding="utf-8") as linklist:
+                        linklist.write(src + "\n")
+                except (requests.exceptions.HTTPError, requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+                    logger.warning(f"Could not replace path {img_id} in page {pageno}")
+                    logger.warning(src)
+                    if Hacks.swflinks and src.endswith(".swf"):
+                        logger.info("Try running the program with --no-swfhack")
+                    with open(f"{story_name}/missing_urls.txt", "a", encoding="utf-8") as linklist:
+                        linklist.write(src + "\n")
+
+    with open(f"{story_name}/adv_images.yaml", "w", encoding="utf-8") as fp:
+        yaml.dump(adv_images, fp)
+
+    try:
+        story_resp["editors"] = [
+            requests.request("POST", 'https://mspfa.com/', data={
+                "do": "user",
+                "u": str(editor)
+            }, timeout=TIMEOUT).json()
+            for editor in story_resp.get('e', [])
+        ]
+    except Exception as e:
+        logger.warning(f"Couldn't look up the story's editors: {e}")
+
+    for junk in [
+        "f",  # ???
+        "g",  # i forgor
+        "e"  # probably not important
+    ]:
+        story_resp.pop(junk, None)
+
+    # Write known keys as files on disk
+    for key, filename in RAW_FILES.items():
+        val = story_resp.pop(key, None)
+        if val:
+            with open(f"{story_name}/{filename}", "w", encoding="utf-8") as fp:
+                fp.write(val)
+
+    # Get css and wrap in UHC class helper
+    css_body: str = getFullCss(story_name)
+    with open(f"{story_name}/adventure.scss", 'w', encoding="utf-8") as fp:
+        fp.write(f'div.s{story_resp["i"]}[role="styleWrap"] {{\n')
+        fp.write(css_body)
+        fp.write("\n}\n")
+
+    story_resp['whole_css'] = css_body
+
+    with open(f"{story_name}/story.yaml", "w", encoding="utf-8") as fp:
+        yaml.dump(story_resp, fp)
+
+    story_resp.pop("p")
+    with open(f"{story_name}/story_meta.yaml", "w", encoding="utf-8") as fp:
+        yaml.dump(story_resp, fp)
+
+    logger.info(f"{story_resp['n']}: {len(page_list)} pages")
+
+    writeModBoilerplate(story_name)
+
+
+def storyLogger(name: str) -> logging.Logger:
+    """Log to the console, {name}_latest.log, and everything to {name}_latest_debug.log."""
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.DEBUG)
+    if logger.handlers:
+        return logger
+
+    file_format = '%(asctime)s [%(name)s] %(levelname)s: %(message)s'
+    for handler, level, format_string in [
+        (logging.StreamHandler(), logging.INFO, '[%(name)s] %(levelname)s: %(message)s'),
+        (logging.FileHandler(f"{name}_latest.log", mode="w", encoding="utf-8"), logging.INFO, file_format),
+        (logging.FileHandler(f"{name}_latest_debug.log", mode="w", encoding="utf-8"), logging.DEBUG, file_format),
+    ]:
+        handler.setLevel(level)
+        handler.setFormatter(logging.Formatter(format_string, "%Y-%m-%d %H:%M:%S"))
+        logger.addHandler(handler)
+    return logger
+
+
+def saveImageAs(story: str, src_url: str, target_name: str) -> str:
+    """Save image for story. Returns the output path."""
+    directory = os.path.join(story, "img")
+    os.makedirs(directory, exist_ok=True)
+
+    # TODO: Leftover debug print; YouTube urls never reach here
+    if urlparse(src_url).netloc.endswith('youtube.com'):
+        print(urlparse(src_url))
+
+    ext = os.path.splitext(urlparse(src_url).path)[1]
+    if "?format=jpg" in src_url:
+        ext = ".jpg"
+    if ext:
+        target_name += ext
+
+    outpath = os.path.join(directory, target_name)
+    if os.path.isfile(outpath):
+        return outpath.replace("\\", "/")
+
+    try:
+        filestream = getStream(src_url, "https://mspfa.com/")
+        saveStreamChunked(outpath, filestream)
+        return outpath.replace("\\", "/")
+    except requests.exceptions.HTTPError:
+        # print(f"""cp $(find L:/Archive/Homestuck/suptg.thisisnotatrueending.com/archive -iname '{os.path.split(src_url)[1]}') "{outpath}" """)
+        logger.exception(f"Could not download file '{src_url}' to '{outpath}'")
+        raise
+        # return outpath.replace("\\", "/")
+
+
+def checkStream(stream: requests.models.Response) -> None:
+    """Raise HTTPError for known error states sites sometimes serve. Extend this!"""
+    if stream.url.endswith(("/404.gif", "/403.html")):
+        raise requests.exceptions.HTTPError()
+    if stream.headers.get('Content-Length') and int(stream.headers.get('Content-Length', -1)) == 0:
+        raise requests.exceptions.HTTPError()
+    stream.raise_for_status()
+
+
+def getStream(url, prev_url=None) -> requests.models.Response:
+    """Extremely light, dumb helper to get a stream from a url
+
+    Args:
+        url (str): Remote URL
+        prev_url (str, optional): Previous url, for relative resolution
+
+    Returns:
+        Requests stream
+    """
+    if prev_url:
+        url = urllib.parse.urljoin(prev_url, url)
+    headers = {}
+
+    # Workarounds
+    if "photobucket" in url:
+        headers['referer'] = "/".join(url.split("/")[:3])
+
+    stream: requests.models.Response = requests.get(url, stream=True, headers=headers, verify=False, timeout=TIMEOUT)
+    try:
+        # print(url, stream.url, stream.headers)
+        if "tinypic.com" in url:
+            raise requests.exceptions.HTTPError()
+        checkStream(stream)
+    except requests.exceptions.HTTPError as e:
+        wb_url = "https://web.archive.org/web/0im_/" + url
+        try:
+            stream = requests.get(wb_url, stream=True, headers=headers, timeout=TIMEOUT)
+            checkStream(stream)
+            logger.warning(f"Got '{url}' from the wayback machine", exc_info=False)
+        except requests.exceptions.HTTPError:
+            logger.error(f"Could not download file '{wb_url}' either:", exc_info=False)
+            raise requests.exceptions.HTTPError from e
+    return stream
+
+
+def saveStreamChunked(path, response):
+    """Save a binary stream to a path. Dumb.
+
+    Args:
+        path (str):
+        response (response):
+    """
+    try:
+        with open(path, 'wb') as file:
+            file.writelines(response)
+    except Exception:
+        # Clean up partial file
+        os.unlink(path)
+        raise
 
 
 def bbToHTML(bbcode: BBCode) -> str:
@@ -115,118 +419,8 @@ def bbToHTML(bbcode: BBCode) -> str:
     ]
     html = bbcode
     for (pattern, repl) in bbcode_replacements:
-        html = re.sub(pattern, repl, html, flags=re.I)
+        html = re.sub(pattern, repl, html, flags=re.IGNORECASE)
     return html
-
-# def mirrorUrlBackoff(*args, **kwargs):
-#     backoff = 0
-#     keepTrying = True
-#     while keepTrying:
-#         try:
-#             return net.mirrorUrl(*args, **kwargs)
-#         except requests.exceptions.HTTPError:
-#             if backoff > 6:
-#                 raise
-#             backoff += 1
-#             time.sleep(2**backoff)
-
-
-def saveYoutubeAs(story: str, src_url: str, target_name: str) -> str:
-    """Save image for story. Returns the output path."""
-    directory = os.path.join(story, "img")
-    os.makedirs(directory, exist_ok=True)
-
-    outpath = os.path.join(directory, target_name)
-
-    try:
-        from yt_dlp import YoutubeDL
-    except ImportError:
-        print("yt_dlp not installed, unable to save youtube link")
-        return "notimplemented"
-
-    with YoutubeDL({"outtmpl": {"default": outpath}}) as ydl:
-        info = ydl.extract_info(src_url, download=False)
-
-        outpath += f".{info['ext']}"
-        ydl.download(src_url)
-
-    return outpath.replace("\\", "/")
-
-def saveImageAs(story: str, src_url: str, target_name: str) -> str:
-    """Save image for story. Returns the output path."""
-    directory = os.path.join(story, "img")
-    os.makedirs(directory, exist_ok=True)
-
-    if urlparse(src_url).netloc.endswith('youtube.com'):
-        print(urlparse(src_url))
-
-    ext = os.path.splitext(urlparse(src_url).path)[1]
-    if "?format=jpg" in src_url:
-        ext = ".jpg"
-    if ext:
-        target_name += ext
-
-    outpath = os.path.join(directory, target_name)
-    if os.path.isfile(outpath):
-        return outpath.replace("\\", "/")
-
-    try:
-        filestream = getStream(src_url, "https://mspfa.com/")
-        saveStreamChunked(outpath, filestream)
-        return outpath.replace("\\", "/")
-    except requests.exceptions.HTTPError:
-        # print(f"""cp $(find L:/Archive/Homestuck/suptg.thisisnotatrueending.com/archive -iname '{os.path.split(src_url)[1]}') "{outpath}" """)
-        logging.error(f"Could not download file '{src_url}' to '{outpath}'", exc_info=True)
-        raise
-        # return outpath.replace("\\", "/")
-
-
-def getStream(url, prev_url=None) -> requests.models.Response:
-    """Extremely light, dumb helper to get a stream from a url
-
-    Args:
-        url (str): Remote URL
-        prev_url (str, optional): Previous url, for relative resolution
-
-    Returns:
-        Requests stream
-    """
-    if prev_url:
-        url = urllib.parse.urljoin(prev_url, url)
-    headers = {}
-
-    # Workarounds
-    if "photobucket" in url:
-        headers['referer'] = "/".join(url.split("/")[:3])
-
-    stream: requests.models.Response = requests.get(url, stream=True, headers=headers, verify=False)
-    try:
-        # print(url, stream.url, stream.headers)
-        if "tinypic.com" in url:
-            raise requests.exceptions.HTTPError()
-        if stream.url.endswith("/404.gif"):
-            raise requests.exceptions.HTTPError()
-        if stream.url.endswith("/403.html"):
-            raise requests.exceptions.HTTPError()
-        if stream.headers.get('Content-Length') and int(stream.headers.get('Content-Length', -1)) == 0:
-            raise requests.exceptions.HTTPError()
-        stream.raise_for_status()
-    except requests.exceptions.HTTPError as e:
-        wb_url = "https://web.archive.org/web/0im_/" + url
-        try:
-            stream = requests.get(wb_url, stream=True, headers=headers)
-            if stream.url.endswith("/404.gif"):
-                raise requests.exceptions.HTTPError()
-            if stream.url.endswith("/403.html"):
-                raise requests.exceptions.HTTPError()
-            if stream.headers.get('Content-Length') and int(stream.headers.get('Content-Length', -1)) == 0:
-                raise requests.exceptions.HTTPError()
-            stream.raise_for_status()
-            logging.warning(f"Got '{url}' from the wayback machine", exc_info=False)
-        except requests.exceptions.HTTPError:
-            logging.error(f"Could not download file '{wb_url}' either:", exc_info=False)
-            raise requests.exceptions.HTTPError from e
-    return stream
 
 
 def swfhack(pageno: int, bbcode: BBCode, soup: bs4.BeautifulSoup) -> BBCode:
@@ -255,8 +449,8 @@ def swfhack(pageno: int, bbcode: BBCode, soup: bs4.BeautifulSoup) -> BBCode:
                 for source in panel_video.find_all("source")
             ])
             re_video = r"<video.+?</video>"
-            if re.search(re_video, bbcode, flags=re.I | re.DOTALL):
-                bbcode = re.sub(re_video, f"{swf_bbcode}\n{videomirror}\n", bbcode, flags=re.I | re.DOTALL)
+            if re.search(re_video, bbcode, flags=re.IGNORECASE | re.DOTALL):
+                bbcode = re.sub(re_video, f"{swf_bbcode}\n{videomirror}\n", bbcode, flags=re.IGNORECASE | re.DOTALL)
                 if bbcode_pre == bbcode:
                     logger.warning(f"{pageno} Video replace failed? No change.")
                     bbcode = swf_bbcode + "\n" + bbcode
@@ -274,15 +468,39 @@ def swfhack(pageno: int, bbcode: BBCode, soup: bs4.BeautifulSoup) -> BBCode:
         )) + "\n")
     return bbcode
 
+
+def saveYoutubeAs(story: str, src_url: str, target_name: str) -> str:
+    """Save image for story. Returns the output path."""
+    directory = os.path.join(story, "img")
+    os.makedirs(directory, exist_ok=True)
+
+    outpath = os.path.join(directory, target_name)
+
+    # Missing yt_dlp raises ImportError, which the caller logs as a missing url
+    from yt_dlp import YoutubeDL
+
+    with YoutubeDL({"outtmpl": {"default": outpath}}) as ydl:
+        info = ydl.extract_info(src_url, download=False)
+        if 'ext' not in info:
+            raise RuntimeError(f"ytdl couldn't find extension for {src_url}. Try without youtube-dl")
+
+        outpath += f".{info['ext']}"
+        ydl.download([src_url])
+
+    return outpath.replace("\\", "/")
+
+
 def getFullCss(story_name: str) -> str:
     css_stack: list[str] = [f"{story_name}/adventure.css"]
+    seen: set[str] = set()  # Stylesheets can import each other in a loop
     root_body: str = ""
     # css_body_total = ""
     while len(css_stack) > 0:
         css_filepath = css_stack.pop()
 
-        if not os.path.isfile(css_filepath):
+        if css_filepath in seen or not os.path.isfile(css_filepath):
             continue
+        seen.add(css_filepath)
 
         with open(css_filepath, "r", encoding="utf-8") as fp:
             css_body = fp.read()
@@ -309,16 +527,17 @@ def getFullCss(story_name: str) -> str:
 
     return root_body
 
+
 def writeModBoilerplate(story_name):
     with open(f"{story_name}/mod.js", "w", encoding="utf-8") as fp:
         fp.write(f"""module.exports = {{
-  title: "{story_name.replace('_online', ' (online)')}",
+  title: {json.dumps(story_name.replace('_online', ' (online)'))},
   summary: "MSPFA",
 
   edit: true,
 
   trees: {{
-    './': 'assets://mspfa/{story_name}/',
+    './': {json.dumps(f'assets://mspfa/{story_name}/')},
   }},
   async asyncComputed(api) {{
     const story = await api.readYamlAsync("./story.yaml")
@@ -327,178 +546,19 @@ def writeModBoilerplate(story_name):
         {{body: await api.readFileAsync("./adventure.scss")}}
       ],
       edit(archive){{
-        archive.mspfa['{story_name}'] = story
+        archive.mspfa[{json.dumps(story_name)}] = story
       }}
     }}
   }}
 }}
 """)
 
-def downloadStory(
-    story_id: int,
-    offline: bool = True,
-    story_name: typing.Optional[str] = None
-) -> None:
+
+# --- Command line ---
+
+
+def main(argv=None) -> int:
     global logger
-    # parser.add_simple_formatter('img', '<img src=%(value)s" />')
-
-    # curl 'https://mspfa.com/' --data-raw 'do=action&k=v'
-
-    req_resp: requests.models.Response = requests.request("POST", 'https://mspfa.com/', data={
-        "do": "story",
-        "s": str(story_id)
-    })
-
-    try:
-        req_resp.raise_for_status()
-        story_resp: dict = req_resp.json()
-    except requests.exceptions.HTTPError:
-        # Hack: parse story from MSPFA maintenance mode
-        req_resp = requests.get(f"https://mspfa.com/?s={story_id}")
-        soup = bs4.BeautifulSoup(req_resp.text)
-        story_resp = json.loads(soup.select("#maintenance-data")[0].contents[0])  # type: ignore[arg-type]
-
-    if story_name is None:
-        story_name = story_resp['n'].replace(':', '-')
-        assert isinstance(story_name, str)
-        if (not offline):
-            story_name += "_online"
-
-    assert isinstance(story_name, str)
-
-    logger = TriadLogger(f"{story_id}-{story_name}")
-
-    os.makedirs(f"{story_name}", exist_ok=True)
-    os.makedirs(f"{story_name}", exist_ok=True)
-    json.dump(story_resp, open(f"{story_name}/story_raw.json", "w"), indent=2)
-
-    # os.makedirs(f"{story_name}/json", exist_ok=True)
-    # os.makedirs(f"{story_name}/yaml", exist_ok=True)
-    # os.makedirs(f"{story_name}/html", exist_ok=True)
-    os.makedirs(f"{story_name}/img", exist_ok=True)
-    # os.makedirs(f"{story_name}/assets", exist_ok=True)
-
-    # Write blank file
-    open(f"{story_name}/links.txt", "w").close()
-    if os.path.isfile(f"{story_name}/missing_urls.txt"):
-        os.unlink(f"{story_name}/missing_urls.txt")
-
-    # Thumbnail
-    if story_resp['o']:
-        story_resp['o'] = "assets://mspfa/" + saveImageAs(story_name, story_resp['o'], 'thumbnail')
-
-    adv_images: dict[str, str] = {}
-    page_list: list[dict] = story_resp['p']
-
-    for (pageno, page) in tqdm(enumerate(page_list), desc=story_name):
-        pageno += 1
-        page["i"] = pageno
-
-        command = page['c']
-        page_bbcode = page['b']
-
-        html = bbToHTML(page_bbcode)
-        soup = bs4.BeautifulSoup(f"<h2>{command}</h2>\n{html}", features="html.parser")
-
-        with open(f"{story_name}/links.txt", "a", encoding="utf-8") as linklist:
-            for a in soup.find_all("a", href=True):
-                linklist.write(a['href'] + '\n')
-
-        images = list(itertools.chain(
-            [i['src'] for i in soup.find_all("img")],
-            [f['src'] for f in soup.find_all("iframe", src=True)],
-            [o['data'] for o in soup.find_all("object", data=True)],
-            [o['value'] for o in soup.find_all("param", attrs={'name': "movie"}, value=True)],
-            [o['src'] for o in soup.find_all("source")],
-        ))
-        images += [
-            a['href'] for a in soup.find_all("a")
-            if any(a['href'].endswith(e) for e in ["swf", "mp4", "mp3", "png", "jpg", "gif", "jpeg", "webm"])
-        ]
-
-        weird_things = None
-        # soup.find_all("object", data=False)
-        if weird_things:
-            logger.warning(weird_things)
-
-        if Hacks.swflinks:
-            page['b'] = swfhack(pageno, page['b'], soup)
-
-        if offline:
-            for i, src in enumerate(images):
-                src = src.strip()
-
-                # adv_images[src] would be the image id it first appeared as
-                if adv_images.get(src, False):
-                    img_id = adv_images[src]
-                else:
-                    if len(images) <= 1:
-                        img_id = f"{pageno}"
-                    else:
-                        img_id = f"{pageno}_{i}"
-
-                adv_images[src] = img_id
-
-                try:
-                    if urlparse(src).netloc.endswith('youtube.com'):
-                        # TODO: Convert youtube videos from iframes to html5 media
-                        outpath = "assets://mspfa/" + saveYoutubeAs(story_name, src, img_id)
-                    else:
-                        outpath = "assets://mspfa/" + saveImageAs(story_name, src, img_id)
-                    # Replace text in source
-                    page['b'] = page['b'].replace(src, outpath)
-                except (requests.exceptions.HTTPError, requests.exceptions.ConnectionError):
-                    logger.warning(f"Could not replace path {img_id} in page {pageno}")
-                    logger.warning(src)
-                    if Hacks.swflinks and src.endswith(".swf"):
-                        logger.info("Try running the program with --no-swfhack")
-                    with open(f"{story_name}/missing_urls.txt", "a", encoding="utf-8") as linklist:
-                        linklist.write(src + "\n")
-
-    yaml.dump(adv_images, open(f"{story_name}/adv_images.yaml", "w", encoding="utf-8"))
-
-    try:
-        story_resp["editors"] = [
-            requests.request("POST", 'https://mspfa.com/', data={
-                "do": "user",
-                "u": str(editor)
-            }).json()
-            for editor in story_resp['e']
-        ]
-        for junk in [
-            "f",  # ???
-            "g",  # i forgor
-            "e"  # probably not important
-        ]:
-            story_resp.pop(junk)
-    except Exception as e:
-        logger.warn(e)
-
-    for key, filename in RAW_FILES.items():
-        val = story_resp.pop(key)
-        if val:
-            with open(f"{story_name}/{filename}", "w") as fp:
-                fp.write(val)
-
-    css_body: str = getFullCss(story_name)
-    with open(f"{story_name}/adventure.scss", 'w', encoding="utf-8") as fp:
-        fp.write(f'div.s{story_resp["i"]}[role="styleWrap"] {{\n')
-        fp.write(css_body)
-        fp.write("\n}\n")
-
-    story_resp['whole_css'] = css_body
-
-    yaml.dump(story_resp, open(f"{story_name}/story.yaml", "w", encoding="utf-8"))
-
-    story_resp.pop("p")
-    yaml.dump(story_resp, open(f"{story_name}/story_meta.yaml", "w", encoding="utf-8"))
-
-    logger.info(f"{story_resp['n']}: {len(page_list)} pages")
-
-    writeModBoilerplate(story_name)
-
-
-if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(
         description="Download an adventure and its prereqs from mspfa, formatted as a UHC mod",
@@ -509,9 +569,53 @@ if __name__ == "__main__":
 
     parser.add_argument('--no-swfhack', action='store_true', help='Disable SWF conversion hack')
     parser.add_argument('--online', action='store_true', help="Don't download resources or replace links within story", default=False)
-    args = parser.parse_args()
+    parser.add_argument('--debug', action='store_true', help="Show full error details")
+    args = parser.parse_args(argv)
 
     Hacks.swflinks = (not args.no_swfhack)
 
+    failed = []
+
+    if len(args.story_ids) > 1 and args.dirname:
+        parser.error("--dirname only works with a single story ID")
+
     for id_ in args.story_ids:
-        downloadStory(id_, offline=(not args.online), story_name=args.dirname)
+        logger = None  # type: ignore[assignment]
+        try:
+            downloadStory(id_, offline=(not args.online), story_name=args.dirname)
+        except Exception as e:
+            failed.append(id_)
+            print(f"Story {id_} failed: {explainError(e)}", file=sys.stderr)
+            if logger:
+                logger.debug("Full error:", exc_info=True)
+            if args.debug:
+                traceback.print_exc()
+
+    if failed:
+        hint = "" if args.debug else " Run again with --debug for full error details."
+        print(f"Couldn't download {len(failed)} of {len(args.story_ids)} stories.{hint}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def explainError(e: Exception) -> str:
+    # Requests errors subclass OSError and ValueError, so check them first
+    if isinstance(e, StoryNotFound):
+        return "It doesn't exist on mspfa.com. Check the story ID."
+    if isinstance(e, (requests.exceptions.ConnectionError, requests.exceptions.Timeout)):
+        return "Couldn't reach mspfa.com. Check your internet connection and try again."
+    if isinstance(e, requests.exceptions.HTTPError):
+        status = e.response.status_code if e.response is not None else "unknown"
+        return f"mspfa.com returned an error ({status}). The site may be down; try again later."
+    if isinstance(e, (KeyError, IndexError, ValueError)):
+        return "Got an unexpected response from mspfa.com. The site may have changed, and this tool may need an update."
+    if isinstance(e, OSError):
+        return f"Couldn't write {e.filename or 'a file'}: {e.strerror or e}"
+    return f"Unexpected error: {type(e).__name__}: {e}"
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit("Cancelled.")

@@ -1,3 +1,5 @@
-yt_dlp
-ruyaml
+beautifulsoup4
+requests
+ruamel.yaml
 tqdm
+yt_dlp
