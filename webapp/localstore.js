@@ -41,7 +41,12 @@ store = {
             return (store.get(body) || {})[tail]
         } else {
             const json_repr = localStorage.getItem(key)
-            const value = json_repr == 'undefined' ? undefined : JSON.parse(json_repr)
+            // Missing keys give null
+            const value = (
+                (json_repr == null || json_repr == 'undefined')
+                ? undefined
+                : JSON.parse(json_repr)
+            )
             // console.debug("looked up", key, "=", value)
             return value
         }

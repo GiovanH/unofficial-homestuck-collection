@@ -89,6 +89,25 @@ describe('storage defaults and saving', () => {
     cy.window().its('vm.$localData.settings.newReader.current').should('eq', '001901')
   })
 
+  it("returns the default for missing keys", () => {
+    cy.setupDefault()
+    cy.visit('/')
+    cy.window().its('localstore').invoke('get', 'no-such-key', 'fallback').should('eq', 'fallback')
+  })
+
+  it("leaves other localStorage keys alone when saving", () => {
+    cy.setupDefault()
+    cy.visit('/')
+    cy.window().its('vm.$localData.root')
+    cy.window().then(win => {
+      win.localStorage.setItem('datenighto-raw', 'not json')
+      win.localStorage.setItem('foreign.dotted', '1')
+      win.vm.$localData.root._saveLocalStorage()
+      expect(win.localStorage.getItem('datenighto-raw')).to.eq('not json')
+      expect(win.localStorage.getItem('foreign')).to.eq(null)
+    })
+  })
+
   it("keeps changes made right before the page unloads", () => {
     cy.setupDefault()
     cy.visit('/')

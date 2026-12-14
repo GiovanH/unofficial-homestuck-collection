@@ -214,18 +214,18 @@ class LocalData {
             clearTimeout(this.saveDebounce)
             this.saveDebounce = undefined
           }
-          const all = this.store.get()
-          delete all['__internal__'] // Not allowed to save this key
-
-          all["timestamp"] = Date.now()
-          all['assetDir'] = this.assetDir
-          all['tabData'] = this.tabData
-          all['saveData'] = this.saveData
-          all['settings'] = this.settings
+          // set(object) merges, only write own keys
+          const ours = {
+            timestamp: Date.now(),
+            assetDir: this.assetDir,
+            tabData: this.tabData,
+            saveData: this.saveData,
+            settings: this.settings
+          }
           try {
-            this.store.set(all)
+            this.store.set(ours)
           } catch (e) {
-            this.$logger.debug(all)
+            this.$logger.debug(ours)
             throw e
           }
         },

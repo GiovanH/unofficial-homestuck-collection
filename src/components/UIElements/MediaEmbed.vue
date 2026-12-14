@@ -297,7 +297,7 @@ export default {
           }
         }
         // Autoplay doesn't work consistently on the web.
-        if (!this.$isWebapp) event.srcElement.controls = false
+        if (!this.$isWebApp) event.srcElement.controls = false
         event.srcElement.addEventListener("timeupdate", pause)
       }
     },

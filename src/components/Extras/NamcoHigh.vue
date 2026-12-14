@@ -595,10 +595,17 @@ export default {
       this.$refs.game.contentWindow.postMessage({namcoHigh: true, payload}, '*')
     },
     saveGame(e) {
-      if (e.data.namcoHigh) {
+      // only the real namco iframe can call this
+      if (!this.$refs.game || e.source !== this.$refs.game.contentWindow) return
+      if (e.data && e.data.namcoHigh) {
         if (e.data.method == 'setItem') localStorage.setItem(e.data.params[0], e.data.params[1])
         else if (e.data.method == 'removeItem') localStorage.removeItem(e.data.params[0])
-        else if (e.data.method == 'clear') localStorage.clear()
+        else if (e.data.method == 'clear') {
+          // only let game clear namco data
+          Object.keys(localStorage)
+            .filter(key => /datenighto/.test(key))
+            .forEach(key => localStorage.removeItem(key))
+        }
       }
     }
   },
@@ -611,7 +618,7 @@ export default {
     this.handleResize()
   },
   beforeDestroy() {
-    window.removeEventListener('message', this.handleResize)
+    window.removeEventListener('message', this.saveGame)
     window.removeEventListener('resize', this.handleResize)
   },
   watch: {
