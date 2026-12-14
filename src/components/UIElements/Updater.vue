@@ -34,10 +34,10 @@ export default {
       }
 
       let releases = this.ghReleasesRaw
-      if (!this.$localData.settings.devMode) 
+      if (!this.$localData.settings.devMode)
         releases = releases.filter(r => !r.prerelease)
 
-      return releases
+      return releases.length ? releases : undefined
     },
     appVersionCurrent(){
       return this.$data.$appVersion
@@ -51,7 +51,7 @@ export default {
       return tagToSemver(this.appLatestRelease.tag_name)
     },
     appHasUpdate(){
-      if (!this.ghReleases) return undefined
+      if (!this.ghReleases || !semver.valid(this.appLatestReleaseSemver)) return undefined
       return semver.gt(this.appLatestReleaseSemver, this.appVersionCurrent)
     },
     assetVersionCurrent(){

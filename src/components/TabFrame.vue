@@ -211,7 +211,14 @@ export default {
 
             if (typeof component_or_promise == "function") {
                 // console.debug("import is waiting for", this.resolveComponent)
-                return (await component_or_promise())?.default
+                try {
+                    return (await component_or_promise())?.default
+                } catch (e) {
+                    this.$logger.error("Couldn't load component", this.resolveComponent, e)
+                    this.$root.loadError = e
+                    this.$root.loadState = 'ERROR'
+                    return undefined
+                }
             } else {
                 // console.debug("already resolved promise for", this.resolveComponent)
                 return component_or_promise

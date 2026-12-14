@@ -193,7 +193,8 @@ export default {
     },
     validatePackAgainstTable() {
       // this.validateAgainstTable(this.assetDir + "/archive/imods", json_table_imods)
-      const merged_table = {...crc_table_pack}
+      // Need to re-copy checksums so check_imods doesn't write back to the source of truth
+      const merged_table = {...crc_table_pack, checksums: {...crc_table_pack.checksums}}
       if (this.check_imods) {
         for (const key of Object.keys(crc_table_imods.checksums)) {
           merged_table.checksums['archive/imods/' + key] = crc_table_imods.checksums[key]
@@ -244,13 +245,15 @@ export default {
       this.busy += 1
       this.$nextTick(() => {
         Validation.validateFiles(root_dir, reference_table, ['mods'], channel)
-        .then(state => {
-          this.status = `Validation complete`
+        .finally(() => {
           this.busy -= 1
-          this.state = state
           this.in_progress = false
           this.abort_cb = undefined
           this.interval && clearInterval(this.interval)
+        })
+        .then(state => {
+          this.status = "Validation complete"
+          this.state = state
 
           if (state) {
             this.validation_completed = true
@@ -261,12 +264,21 @@ export default {
             this.validation_completed = false
           }
         })
+        .catch(e => {
+          this.$logger.error("Validation failed", e)
+          this.status = `Validation failed: ${e.message}`
+        })
       })
     },
     repairImods() {
       this.$root.loadState = 'RELOAD'
       Mods.extractimods().then(_ => {
         this.$root.app.archiveReload()
+      }).catch(e => {
+        // Otherwise the app sits on the loading screen forever
+        this.$logger.error("Couldn't repair imods", e)
+        this.$root.loadError = e
+        this.$root.loadState = 'ERROR'
       })
     },
     // Create table
