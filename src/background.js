@@ -262,7 +262,6 @@ async function loadArchiveData(){
     // fs.lstatSync(path.join(assetDir, "SELECT THIS FOLDER IN THE APP"))
     fs.lstatSync(path.join(assetDir, "storyfiles/hs2/00001.gif"))
     fs.accessSync(path.join(assetDir, "archive"))
-
   } catch (e) {
     // dialog.showMessageBoxSync({
     //   type: 'error',

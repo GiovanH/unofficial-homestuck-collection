@@ -12,7 +12,6 @@
 // })
 
 describe('application settings', () => {
-
   before(() => {
     cy.openAppDefault()
   })
@@ -93,7 +92,6 @@ describe('application settings', () => {
 })
 
 xdescribe('text styling', () => {
-
   before(() => {
     cy.openAppArchive()
   })
@@ -113,7 +111,6 @@ xdescribe('text styling', () => {
 })
 
 xdescribe('enhancements', () => {
-
   before(() => {
     cy.openAppArchive()
   })
@@ -135,7 +132,6 @@ xdescribe('enhancements', () => {
       cy.get('.marquee').should('be.visible');
       cy.get('.creditWrapper').should('be.visible');
       cy.get('.marquee').should('have.text', 'Descend - Toby Fox');
-
     })
   })
 
@@ -153,7 +149,6 @@ xdescribe('enhancements', () => {
       cy.get('.marquee').should('be.visible');
       cy.get('.creditWrapper').should('be.visible');
       cy.get('.marquee').should('have.text', 'Descend - Toby Fox');
-
     })
   })
 
@@ -168,7 +163,6 @@ xdescribe('enhancements', () => {
       cy.get('.logButton').should('have.text', ' Show dialoglog ');
       cy.get('.logContent').should('not.be.visible');
 
-
       cy.writeSetting(win, 'openLogs', true)
       cy.jumpBoxNav('/')
       cy.jumpBoxNav('/mspa/003503') // Pesterlogs
@@ -178,7 +172,6 @@ xdescribe('enhancements', () => {
       cy.jumpBoxNav('/mspa/009165')
       cy.get('.logButton').should('have.text', ' Hide dialoglog ');
       cy.get('.logContent').should('be.visible');
-
     })
   })
 
@@ -214,13 +207,11 @@ xdescribe('enhancements', () => {
       cy.pageMustBe('/mspa/007687', 'PAGE')
       cy.get('.pageFrame').type('{rightArrow}')
       cy.pageMustBe('/mspa/007687', 'PAGE')
-
     })
   })
 })
 
 xdescribe('themes', () => {
-
   before(() => {
     cy.openAppDefault()
   })
@@ -243,7 +234,6 @@ xdescribe('themes', () => {
 })
 
 describe('system settings', () => {
-
   before(() => {
     cy.openAppDefault()
   })
@@ -281,7 +271,6 @@ describe('system settings', () => {
 })
 
 xdescribe('settings (new reader specific)', () => {
-
   before(() => {
     cy.openAppDefault()
   })

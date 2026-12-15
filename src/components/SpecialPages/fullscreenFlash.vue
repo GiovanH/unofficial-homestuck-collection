@@ -99,7 +99,7 @@ export default {
 
       this.$watch(
         "$refs.flash.gameOver.count", (count) => {
-          switch(count) {
+          switch (count) {
             // Swipe to A6A6I3
             case 1:
               this.$el.style.transition = 'background-position 0.15s ease'

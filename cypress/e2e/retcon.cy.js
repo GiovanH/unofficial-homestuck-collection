@@ -25,5 +25,4 @@ describe('retcon', () => {
     cy.jumpBoxNav('/mspa/007623')
     assert.fail('not implemented')
   })
-
 })

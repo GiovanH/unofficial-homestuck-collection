@@ -162,7 +162,6 @@ Cypress.Commands.add('jumpBoxNav', (dest, options) => {
   // TODO: Ensure page settles
   // cy.wait(1)
 
-
   // cy.window()
   //   .invoke('vm.app.openJumpbox')
 

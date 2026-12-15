@@ -245,7 +245,6 @@ describe('story page', () => {
 
   describe("early mspa edge cases", () => {
     it("can show one or multiple images", () => {
-
       cy.jumpBoxNav('/mspa/000111')
       cy.get('img[src$="/mspaintadventure01.GIF"]').should('be.visible');
       cy.get(selector_mediaimg).should('have.lengthOf', 1)
@@ -574,5 +573,4 @@ describe('story page', () => {
       cy.pageMustBe('/mspa/010028', 'PAGE')
     })
   })
-
 })

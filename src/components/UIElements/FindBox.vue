@@ -64,9 +64,9 @@ export default {
       else this.open()
 		},
     search(){
-      var regex, matches,
+      var regex; var matches;
       // test for regex (e.g. "/(lorem|ipsum)/gi")
-      testRegex = /^\/((?:\\\/|[^\/])+)\/([mig]{0,3})?$/
+      var testRegex = /^\/((?:\\\/|[^\/])+)\/([mig]{0,3})?$/
       if (testRegex.test(this.inputText)) {
         matches = testRegex.exec(this.inputText)
         try {

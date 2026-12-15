@@ -77,14 +77,21 @@ export default {
       return filteredCredits
     },
     linkAndJoinExternalMusic() {
-      let sources = this.artist.urls.map(url =>`<a href="${url}">${
-        url.includes('bandcamp.com') ? 'Bandcamp' :
-        url.includes('youtu') ?  'YouTube' :
-        url.includes('soundcloud') ? 'SoundCloud' :
-        url.includes('tumblr.com') ? 'Tumblr' :
-        url.includes('twitter.com') ? 'Twitter' :
-        url.includes('deviantart.com') ? 'DeviantArt' :
-        url.includes('wikipedia.org') ? 'Wikipedia' : url}</a>`)
+      const sources = this.artist.urls.map(url => `<a href="${url}">${
+        url.includes('bandcamp.com')
+        ? 'Bandcamp'
+        : url.includes('youtu')
+        ?  'YouTube'
+        : url.includes('soundcloud')
+        ? 'SoundCloud'
+        : url.includes('tumblr.com')
+        ? 'Tumblr'
+        : url.includes('twitter.com')
+        ? 'Twitter'
+        : url.includes('deviantart.com')
+        ? 'DeviantArt'
+        : url.includes('wikipedia.org') ? 'Wikipedia' : url
+      }</a>`)
       return (new Intl.ListFormat('en', { style: 'long', type: 'disjunction' }).format(sources))
     }
   },

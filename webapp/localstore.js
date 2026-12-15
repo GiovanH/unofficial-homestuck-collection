@@ -30,7 +30,8 @@ store = {
                 } catch {
                     console.warn("Couldn't parse localStorage entry", t)
                     return t
-                }}))
+                }
+            }))
             // console.debug("loading whole localstorage", localStorage, parsed)
             return parsed
         } else if (key.includes(".")) {
@@ -123,8 +124,7 @@ store = {
                 store.set(MIGRATION_KEY, version);
                 previousMigratedVersion = version;
                 // storeBackup = { ...this.store };
-            }
-            catch (error) {
+            } catch (error) {
                 // this.store = storeBackup;
                 console.error(`Something went wrong during the migration! ${version} ${error}`);
             }
@@ -141,4 +141,3 @@ store = {
 // console.assert(store.get("a.b.c") == 23)
 
 module.exports = store
-

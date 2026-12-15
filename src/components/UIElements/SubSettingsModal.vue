@@ -107,7 +107,6 @@ if (!window.isWebApp) {
 
 const ipcRenderer = require('IpcRenderer')
 
-
 export default {
   name: 'modal',
   props: ['tab'],

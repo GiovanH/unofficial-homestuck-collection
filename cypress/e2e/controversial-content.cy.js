@@ -5,7 +5,6 @@ describe('controversial content toggles', () => {
     cy.openAppArchive()
   })
 
-
   describe("cursedHistory", () => {
     it("cursedHistory hidden when unset", () => {
       cy.window().then((win) => {
@@ -43,7 +42,6 @@ describe('controversial content toggles', () => {
 
         cy.contains('HIC\'s race has been wiped out by a psychic shockwave, leaving her with no empire left to rule.', { timeout: 20_000 })
           .should('be.visible')
-
       })
     })
   })

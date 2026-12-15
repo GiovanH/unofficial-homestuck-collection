@@ -19,7 +19,7 @@
       <p class="date" v-if="album.date">Released {{getUTCDate(album.date)}}</p>
 
       <div class="albumGroup" v-if="albumGroups">
-        <div class="albumGroup"  v-for="group in Object.keys(albumGroups)">
+        <div class="albumGroup" v-for="group in Object.keys(albumGroups)">
           <p><em>{{groupIsSpoiler(albumGroups[group]) ? '??????' : group}}:</em></p>
           <ol class="groupList">
             <li v-for="track in albumGroups[group]" v-html="track" />
@@ -90,16 +90,24 @@ export default {
     linkAndJoinExternalMusic() {
       if (this.album.urls) {
         let sources = this.album.urls.map(url =>`<a href="${url}">${
-          url.includes('bandcamp.com') ? 'Bandcamp' :
-          url.includes('youtu') ? (url.includes('list=') ? 'YouTube (Playlist)' : 'YouTube (Full Album)') :
-          url.includes('soundcloud') ? 'SoundCloud' :
-          url.includes('tumblr.com') ? 'Tumblr' :
-          url.includes('twitter.com') ? 'Twitter' :
-          url.includes('deviantart.com') ? 'DeviantArt' :
-          url.includes('wikipedia.org') ? 'Wikipedia' : url}</a>`)
+          url.includes('bandcamp.com') 
+          ? 'Bandcamp' 
+          : url.includes('youtu') 
+          ? (url.includes('list=') ? 'YouTube (Playlist)' : 'YouTube (Full Album)') 
+          : url.includes('soundcloud') 
+          ? 'SoundCloud' 
+          : url.includes('tumblr.com') 
+          ? 'Tumblr' 
+          : url.includes('twitter.com') 
+          ? 'Twitter' 
+          : url.includes('deviantart.com') 
+          ? 'DeviantArt' 
+          : url.includes('wikipedia.org') 
+          ? 'Wikipedia' 
+          : url
+        }</a>`)
         return (new Intl.ListFormat('en', { style: 'long', type: 'disjunction' }).format(sources))
-      }
-      else return false
+      } else return false
     }
   },
   methods: {

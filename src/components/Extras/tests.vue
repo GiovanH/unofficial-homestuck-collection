@@ -278,7 +278,8 @@ export default {
         const [pageId, pairs] = a
         return selectedConvoColors.every(
           c => [...pairs].some(p => p.toUpperCase().includes(c))
-      )}).map(
+        )
+      }).map(
         // Just get the nicknames
         a => {a[1] = a[1].map(pair => pair.split(':')[1]); return a}
       )

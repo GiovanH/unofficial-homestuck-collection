@@ -73,6 +73,7 @@
 </template>
 
 <script>
+// eslint-disable brace-style
 
 var shell, clipboard, ipcRenderer;
 if (!window.isWebApp) {
@@ -131,7 +132,8 @@ export default {
           cb() { ipcRenderer.invoke('save-file', {
             url: this.$mspaFileStream(this.target.src),
             framename: this.target.dataset.frameName
-          }) }
+          }) 
+        }
         },
         {
           title: "Copy Image",
@@ -161,10 +163,12 @@ export default {
       return this.actionsDataImage.filter(action => hasSrcOrig || !action.needsSrcOrig)
     },
     selectionToUrl(){
+      // eslint-disable-next-line no-unused-expressions
       this.target;
       const query = window.getSelection().toString().trim().replace(/[^ -~]+/g, "")
       let match
       this.$logger.info(query)
+      // eslint-disable-next-line no-cond-assign
       if (match = /^(\d\/)?(\d{6})$/.exec(query)) return `app://./mspa/${match[2]}`
       if (query.startsWith('http')) return query
       if (query.startsWith('/')) return `app://.${query}`

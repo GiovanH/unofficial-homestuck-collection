@@ -1,195 +1,160 @@
 <template>
 <div class="body">
   <div class="outer-wrapper">
-  <NavBanner />
-  <div class="header-wrapper">
-    <div class="header section">
-    <div class="widget Header">
-      <div class="header-inner">
-      <div class="titlewrapper">
-        <h1 class="title">
-        Andrew's Blog
-        </h1>
-      </div>
-      <div class="descriptionwrapper">
-        <p class="description"><span>
-        </span></p>
-      </div>
-      </div>
-    </div>
-    </div>
-  </div>
-
-  <div class="main-wrapper">
-    <div class="main section">
-    <div class="blog-posts">
-      <div v-for="post in posts" v-html="post.html" :class="['date-outer', post.id]" :key="post.id" />
-    </div>
-    </div>
-  </div>
-
-  <div class="sidebar-wrapper">
-    <div class="sidebar section">
-
-    <div class="widget BlogArchive">
-      <button @click="reversePosts()">Reverse post order</button>
-      <h2>Blog Archive</h2>
-      <div class="widget-content">
-      <div class="ArchiveList">
-        <div class="BlogArchive1_ArchiveList">
-        <ul class="hierarchy">
-          <li class="archivedate expanded">
-            2010
-            <span class="post-count" dir="ltr">(1)</span>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                July
-                <span class="post-count" dir="ltr">(1)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/soul-money">Soul
-                      Money</a></li>
-                </ul>
-              </li>
-            </ul>
-          </li>
-        </ul>
-        <ul class="hierarchy">
-          <li class="archivedate expanded">
-            2009
-            <span class="post-count" dir="ltr">(16)</span>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                November
-                <span class="post-count" dir="ltr">(1)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/interrogative-remarks-followed-by">Interrogative
-                      remarks followed by statements that ...</a></li>
-                </ul>
-              </li>
-            </ul>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                August
-                <span class="post-count" dir="ltr">(1)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/shirtsprints">Homestuck
-                      shirts/prints</a></li>
-                </ul>
-              </li>
-            </ul>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                July
-                <span class="post-count" dir="ltr">(2)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/fan-art-penny-arcade">Fan
-                      Art: The Penny Arcade</a></li>
-                  <li>
-                    <a href="/blogspot/old-blog-redux-internet-adventures">Old
-                      blog redux: Internet Adventures</a></li>
-                </ul>
-              </li>
-            </ul>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                April
-                <span class="post-count" dir="ltr">(2)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/flash-is-hard">FLASH
-                      IS HARD</a></li>
-                  <li>
-                    <a href="/blogspot/getting-ready-for-next-adventure">Getting
-                      ready for the next adventure!</a></li>
-                </ul>
-              </li>
-            </ul>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                March
-                <span class="post-count" dir="ltr">(5)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/corporate-pranksterism">Corporate
-                      Pranksterism!</a></li>
-                  <li>
-                    <a href="/blogspot/wcwe-addendum">WCWE
-                      Addendum</a></li>
-                  <li>
-                    <a href="/blogspot/webcomics-weekend-09">Webcomics
-                      Weekend 09</a></li>
-                  <li>
-                    <a href="/blogspot/pot-of-gold-at-end-of-cultural-rainbow">The
-                      pot of gold at the end of the cultural rainbow...</a>
-                  </li>
-                  <li>
-                    <a href="/blogspot/end-of-problem-sleuth">THE
-                      END OF PROBLEM SLEUTH.</a></li>
-                </ul>
-              </li>
-            </ul>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                February
-                <span class="post-count" dir="ltr">(4)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/if-you-drew-comic-called-super-frog-at">If
-                      you drew a comic called Super Frog at age 11</a></li>
-                  <li>
-                    <a href="/blogspot/blog-redux-bon-voyage-tim-and-george">BLOG
-                      REDUX: Bon Voyage, Tim and George</a></li>
-                  <li>
-                    <a href="/blogspot/how-do-i-prank-thee-let-me-qwantz-ways">How
-                      do I prank thee? Let me qwantz the ways.</a></li>
-                  <li>
-                    <a href="/blogspot/star-trek-edits">Star
-                      Trek Edits</a></li>
-                </ul>
-              </li>
-            </ul>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                January
-                <span class="post-count" dir="ltr">(1)</span>
-                <ul class="posts">
-                  <li>
-                    <a href="/blogspot/need-for-steed">Need
-                      for the Steed</a></li>
-                </ul>
-              </li>
-            </ul>
-          </li>
-        </ul>
-        <ul class="hierarchy">
-          <li class="archivedate expanded">
-            2008
-            <span class="post-count" dir="ltr">(2)</span>
-            <ul class="hierarchy">
-              <li class="archivedate expanded">
-                December
-                <span class="post-count" dir="ltr">(2)</span>
-                <ul class="posts">
-                <li><a href="/blogspot/fancy-santas-are-stupid-imposters">Fancy-Santas are Stupid Imposters</a></li>
-                <li><a href="/blogspot/ms-paint-adventures-suggestion-box">The MS Paint Adventures Suggestion Box</a></li>
-                </ul>
-              </li>
-            </ul>
-          </li>
-        </ul>
+    <NavBanner />
+    <div class="header-wrapper">
+      <div class="header section">
+        <div class="widget Header">
+          <div class="header-inner">
+            <div class="titlewrapper">
+              <h1 class="title">
+                Andrew's Blog
+              </h1>
+            </div>
+            <div class="descriptionwrapper">
+              <p class="description"><span>
+              </span></p>
+            </div>
+          </div>
         </div>
       </div>
+    </div>
+
+    <div class="main-wrapper">
+      <div class="main section">
+        <div class="blog-posts">
+          <div v-for="post in posts" v-html="post.html" :class="['date-outer', post.id]" :key="post.id" />
+        </div>
       </div>
     </div>
 
-    </div>
-  </div>
+    <div class="sidebar-wrapper">
+      <div class="sidebar section">
 
-  <div class="clear">&nbsp;</div>
+        <div class="widget BlogArchive">
+          <button @click="reversePosts()">Reverse post order</button>
+          <h2>Blog Archive</h2>
+          <div class="widget-content">
+            <div class="ArchiveList">
+              <div class="BlogArchive1_ArchiveList">
+                <ul class="hierarchy">
+                  <li class="archivedate expanded">
+                    2010
+                    <span class="post-count" dir="ltr">(1)</span>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        July
+                        <span class="post-count" dir="ltr">(1)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/soul-money">Soul Money</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+                <ul class="hierarchy">
+                  <li class="archivedate expanded">
+                    2009
+                    <span class="post-count" dir="ltr">(16)</span>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        November
+                        <span class="post-count" dir="ltr">(1)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/interrogative-remarks-followed-by">Interrogative remarks followed by statements that ...</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        August
+                        <span class="post-count" dir="ltr">(1)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/shirtsprints">Homestuck shirts/prints</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        July
+                        <span class="post-count" dir="ltr">(2)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/fan-art-penny-arcade">Fan Art: The Penny Arcade</a></li>
+                          <li><a href="/blogspot/old-blog-redux-internet-adventures">Old blog redux: Internet Adventures</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        April
+                        <span class="post-count" dir="ltr">(2)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/flash-is-hard">FLASH IS HARD</a></li>
+                          <li><a href="/blogspot/getting-ready-for-next-adventure">Getting ready for the next adventure!</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        March
+                        <span class="post-count" dir="ltr">(5)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/corporate-pranksterism">Corporate Pranksterism!</a></li>
+                          <li><a href="/blogspot/wcwe-addendum">WCWE Addendum</a></li>
+                          <li><a href="/blogspot/webcomics-weekend-09">Webcomics Weekend 09</a></li>
+                          <li><a href="/blogspot/pot-of-gold-at-end-of-cultural-rainbow">The pot of gold at the end of the cultural rainbow...</a></li>
+                          <li><a href="/blogspot/end-of-problem-sleuth">THE END OF PROBLEM SLEUTH.</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        February
+                        <span class="post-count" dir="ltr">(4)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/if-you-drew-comic-called-super-frog-at">If you drew a comic called Super Frog at age 11</a></li>
+                          <li><a href="/blogspot/blog-redux-bon-voyage-tim-and-george">BLOG REDUX: Bon Voyage, Tim and George</a></li>
+                          <li><a href="/blogspot/how-do-i-prank-thee-let-me-qwantz-ways">How do I prank thee? Let me qwantz the ways.</a></li>
+                          <li><a href="/blogspot/star-trek-edits">Star Trek Edits</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        January
+                        <span class="post-count" dir="ltr">(1)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/need-for-steed">Need for the Steed</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+                <ul class="hierarchy">
+                  <li class="archivedate expanded">
+                    2008
+                    <span class="post-count" dir="ltr">(2)</span>
+                    <ul class="hierarchy">
+                      <li class="archivedate expanded">
+                        December
+                        <span class="post-count" dir="ltr">(2)</span>
+                        <ul class="posts">
+                          <li><a href="/blogspot/fancy-santas-are-stupid-imposters">Fancy-Santas are Stupid Imposters</a></li>
+                          <li><a href="/blogspot/ms-paint-adventures-suggestion-box">The MS Paint Adventures Suggestion Box</a></li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="clear">&nbsp;</div>
   </div>
 </div>
 </template>
@@ -208,49 +173,49 @@ export default {
   name: 'blogspot',
   mixins: [ Resources.UrlFilterMixin ],
   props: [
-  'tab', 'routeParams'
+    'tab', 'routeParams'
   ],
   components: {
-  MediaEmbed, NavBanner
+    MediaEmbed, NavBanner
   },
   title: () => "Andrew's Blog",
   data: function() {
-  return {
-    reverse: false
-  }
+    return {
+      reverse: false
+    }
   },
   computed: {
-  posts() {
-    return this.reverse ? [...this.$archive.social.blogspot].reverse() : this.$archive.social.blogspot
-  }
+    posts() {
+      return this.reverse ? [...this.$archive.social.blogspot].reverse() : this.$archive.social.blogspot
+    }
   },
   methods: {
-  reversePosts() {
-    this.reverse = !this.reverse
-  },
-  jumpToClass(id){
-    const className = id || ""
-    const el = document.getElementById(this.tab.key).getElementsByClassName(className.toLowerCase())[0]
-    if (el) {
-    el.scrollIntoView(true)
-    } else {
-    document.getElementById(this.$localData.tabData.activeTabKey).scrollTop = 0
+    reversePosts() {
+      this.reverse = !this.reverse
+    },
+    jumpToClass(id){
+      const className = id || ""
+      const el = document.getElementById(this.tab.key).getElementsByClassName(className.toLowerCase())[0]
+      if (el) {
+        el.scrollIntoView(true)
+      } else {
+        document.getElementById(this.$localData.tabData.activeTabKey).scrollTop = 0
+      }
     }
-  }
   },
   watch: {
-  'tab.history': function (to, from) {
-    this.jumpToClass(this.routeParams.id)
-  }
+    'tab.history': function (to, from) {
+      this.jumpToClass(this.routeParams.id)
+    }
   },
   updated() {
-  this.filterLinksAndImages(this.$el.querySelector('.main-wrapper'))
-  this.filterLinksAndImagesInternetArchive(this.$el.querySelector('.main-wrapper'), '2010')
+    this.filterLinksAndImages(this.$el.querySelector('.main-wrapper'))
+    this.filterLinksAndImagesInternetArchive(this.$el.querySelector('.main-wrapper'), '2010')
   },
   mounted(){
-  this.jumpToClass(this.routeParams.id)
-  this.filterLinksAndImages(this.$el.querySelector('.main-wrapper'))
-  this.filterLinksAndImagesInternetArchive(this.$el.querySelector('.main-wrapper'), '2010')
+    this.jumpToClass(this.routeParams.id)
+    this.filterLinksAndImages(this.$el.querySelector('.main-wrapper'))
+    this.filterLinksAndImagesInternetArchive(this.$el.querySelector('.main-wrapper'), '2010')
   }
 }
 </script>
@@ -445,94 +410,94 @@ export default {
   /* Posts
   ----------------------------------------------- */
   ::v-deep {
-  h2.date-header {
-    margin: 0 0 .5em;
-    line-height: 1.4em;
-    font: normal bold 112% Arial, Verdana, Sans-serif;
-    text-transform: lowercase;
-    color: #446677;
-  }
+    h2.date-header {
+      margin: 0 0 .5em;
+      line-height: 1.4em;
+      font: normal bold 112% Arial, Verdana, Sans-serif;
+      text-transform: lowercase;
+      color: #446677;
+    }
 
-  .post {
-    margin: 0 0 2em;
+    .post {
+      margin: 0 0 2em;
 
-    a:link {
-      color: #66B5FF;
+      a:link {
+        color: #66B5FF;
+        text-decoration: none;
+      }
+
+      a:visited {
+        color: #C3D9FF;
+        text-decoration: none;
+      }
+
+      a:hover {
+        color: #C3D9FF;
+        text-decoration: underline;
+      }
+
+      a img {
+        border-width: 0;
+      }
+    }
+
+    .post h3 {
+      margin: 0 0 .25em;
+      line-height: 1.4em;
+      font-weight: bold;
+      font-size: 150%;
+      color: #8cdfff;
+    }
+
+    .post h3 a {
       text-decoration: none;
+      color: #8cdfff;
     }
 
-    a:visited {
+    .post h3 a:link {
+      color: #8cdfff;
+    }
+
+    .post h3 a:hover {
       color: #C3D9FF;
-      text-decoration: none;
     }
 
-    a:hover {
-      color: #C3D9FF;
-      text-decoration: underline;
+    .post-body {
+      margin: 0 0 .75em;
+      line-height: 1.6em;
     }
 
-    a img {
-      border-width: 0;
+    .post-body blockquote {
+      line-height: 1.3em;
     }
-  }
 
-  .post h3 {
-    margin: 0 0 .25em;
-    line-height: 1.4em;
-    font-weight: bold;
-    font-size: 150%;
-    color: #8cdfff;
-  }
+    .post-footer {
+      color: #8cdfff;
+      text-transform: lowercase;
+    }
 
-  .post h3 a {
-    text-decoration: none;
-    color: #8cdfff;
-  }
+    .post-footer .post-author,
+    .post-footer .post-timestamp {
+      font-style: normal;
+    }
 
-  .post h3 a:link {
-    color: #8cdfff;
-  }
+    .post blockquote {
+      margin: 1em 20px;
+      padding: 5px 0;
+      border: 2px solid #356;
+      border-width: 2px 0;
+    }
 
-  .post h3 a:hover {
-    color: #C3D9FF;
-  }
+    .post blockquote p {
+      margin: .5em 0;
+    }
 
-  .post-body {
-    margin: 0 0 .75em;
-    line-height: 1.6em;
-  }
-
-  .post-body blockquote {
-    line-height: 1.3em;
-  }
-
-  .post-footer {
-    color: #8cdfff;
-    text-transform: lowercase;
-  }
-
-  .post-footer .post-author,
-  .post-footer .post-timestamp {
-    font-style: normal;
-  }
-
-  .post blockquote {
-    margin: 1em 20px;
-    padding: 5px 0;
-    border: 2px solid #356;
-    border-width: 2px 0;
-  }
-
-  .post blockquote p {
-    margin: .5em 0;
-  }
-
-  .post img {
-    display: block;
-    margin: 0px auto 10px;
-    border: 5px solid #fff;
-    max-width: 410px;
-  }
+    .post img {
+      display: block;
+      margin: 0px auto 10px;
+      border: 5px solid #fff;
+      max-width: 410px;
+    }
   }
 
   /* Sidebar
@@ -562,8 +527,8 @@ export default {
       color: white;
 
       &:hover {
-      background-color: #398cca;
-      cursor: pointer;
+        background-color: #398cca;
+        cursor: pointer;
       }
     }
   }

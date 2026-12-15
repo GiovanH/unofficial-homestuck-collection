@@ -34,12 +34,10 @@ const waitForFlashLoad = () => {
 }
 
 const waitForFlashAudio = () => {
-
   // cy.get('audio')
   //   .and('have.attr', 'href', '/mspa/008949');
   return new Cypress.Promise((resolve) => {
     getIframeWindow().then((flashwin) => {
-
       // cy.spy(flashwin.console, 'log').as('logspy')
       // cy.get('@logspy', {timeout: 20_000})
       //   .should('have.been.calledWithMatch', log_match)
@@ -265,5 +263,4 @@ describe('flash page', () => {
     cy.jumpBoxNav('/mspa/009987')
     cy.pause()
   })
-
 })

@@ -71,7 +71,6 @@ const fakeIpc = {
         listeners[channel] = listener
     },
 
-
     // ipcMain.handle('prompt-okay-cancel', async (event, args) => {
     //   const title = args.title || "Notice"
     //   const ok_string = args.okay || "OK"
@@ -94,7 +93,6 @@ const fakeIpc = {
         listeners[channel] = handler
         // listeners[channel] = (args) => handler(null, args)
     },
-
 
     // ipcRenderer.invoke('prompt-okay-cancel', args).then(answer => {
     //   if (answer === true)

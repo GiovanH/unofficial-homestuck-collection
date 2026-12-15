@@ -143,7 +143,6 @@ function registerMainLogger(log) {
               title: `Electron error: ${error.message}`,
               body: buildReportBody(error, versions)
             })
-            return
           }
         })
     }

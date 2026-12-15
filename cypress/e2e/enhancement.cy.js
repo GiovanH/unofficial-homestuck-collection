@@ -27,7 +27,6 @@ describe("collection enhancement features", () => {
           cy.get('.pageNavigation a.startOver').should('exist')
           cy.get('.pageNavigation a.startOver').click({force: true})
           cy.pageMustBe(`/mspa/001901`) // wraparound triggers notifs
-
         })
     });
   })

@@ -1,8 +1,6 @@
 // TODO: Test themes, make screenshots of theme x page permutations
 
-
 describe('high contrast', () => {
-
   before(() => {
     cy.openAppArchive()
   })
@@ -37,7 +35,7 @@ describe('high contrast', () => {
   xit(`highcontrast`, () => {
     cy.window().then((win) => {
       cy.writeSetting(win, 'openLogs', true)
-      cy.writeSetting(win, 'textOverride', {"fontFamily":"","bold":false,"fontSize":0,"lineHeight":1,"paragraphSpacing":false,"highContrast":false})
+      cy.writeSetting(win, 'textOverride', {"fontFamily": "", "bold": false, "fontSize": 0, "lineHeight": 1, "paragraphSpacing": false, "highContrast": false})
       cy.jumpBoxNav('/mspa/007646')
     })
   })
@@ -46,7 +44,7 @@ describe('high contrast', () => {
     it(`highcontrast ${contrast}`, () => {
       cy.window().then((win) => {
         cy.writeSetting(win, 'openLogs', true)
-        cy.writeSetting(win, 'textOverride', {"fontFamily":"","bold":false,"fontSize":0,"lineHeight":1,"paragraphSpacing":false,"highContrast":contrast})
+        cy.writeSetting(win, 'textOverride', {"fontFamily": "", "bold": false, "fontSize": 0, "lineHeight": 1, "paragraphSpacing": false, "highContrast": contrast})
         cy.jumpBoxNav('/')
 
         all_themes.forEach((theme) => {
@@ -64,7 +62,6 @@ describe('high contrast', () => {
     })
   })
 })
-
 
 xdescribe('themes', () => {
   afterEach(function() {

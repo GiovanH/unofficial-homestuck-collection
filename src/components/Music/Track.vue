@@ -120,16 +120,24 @@ export default {
       if (this.track.urls) {
         // Todo: rewrite this with host sanitization (let host = urlLib.parse(url).host == bandcamp.com)
         let sources = this.track.urls.map(url =>`<a href="${url}">${
-          url.includes('bandcamp.com') ? 'Bandcamp' :
-          url.includes('youtu') ? 'YouTube' :
-          url.includes('soundcloud') ? 'SoundCloud' :
-          url.includes('tumblr.com') ? 'Tumblr' :
-          url.includes('twitter.com') ? 'Twitter' :
-          url.includes('deviantart.com') ? 'DeviantArt' :
-          url.includes('wikipedia.org') ? 'Wikipedia' : url}</a>`)
+          url.includes('bandcamp.com')
+          ? 'Bandcamp'
+          : url.includes('youtu')
+          ? 'YouTube'
+          : url.includes('soundcloud')
+          ? 'SoundCloud'
+          : url.includes('tumblr.com')
+          ? 'Tumblr'
+          : url.includes('twitter.com')
+          ? 'Twitter'
+          : url.includes('deviantart.com')
+          ? 'DeviantArt'
+          : url.includes('wikipedia.org') 
+          ? 'Wikipedia' 
+          : url
+        }</a>`)
         return this.joinNoOxford(sources, 'or')
-      }
-      else return false
+      } else return false
     }
   },
   methods: {

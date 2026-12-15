@@ -1,7 +1,6 @@
 // TODO
 
 describe('bandcamp embed', () => {
-
   before(() => {
     cy.openAppArchive()
   })

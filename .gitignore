@@ -3,7 +3,9 @@ node_modules
 /dist
 
 __pycache__
+.mypy_cache/
 cypress/screenshots/
+webapp/*.exe
 
 # local env files
 .env.local
@@ -22,10 +24,11 @@ pnpm-debug.log*
 *.ntvs*
 *.njsproj
 *.sln
+*.sublime-project
+*.sublime-workspace
 
 # Electron-builder output
 /dist_electron
-/dist
 
 # install pseudofile
 install
@@ -38,6 +41,10 @@ webAppModTrees.json
 
 /tools/mspfa/*/
 /tools/mspfa/*.log
+
+# 'just flatpak'
+/build/dev.bambosh.UnofficialHomestuckCollection.yml
+/dev.bambosh.UnofficialHomestuckCollection/
 
 # Local secrets
 .env

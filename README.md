@@ -53,7 +53,7 @@ To customize a deployment (default settings, extra pages, bundled mods, analytic
 
 ## Running and development
 
-Building a development version of TUHC requires NPM (Node 14.18), Yarn, `make`, and `tar`.
+Building a development version of TUHC requires NPM (Node 18.20), Yarn, `make`, and `tar`.
 
 - NPM is the node package manager, used for developing with Node.js.
 - [Yarn](https://www.npmjs.com/package/yarn) is a npm-like package manager that is itself distributed as an NPM package.

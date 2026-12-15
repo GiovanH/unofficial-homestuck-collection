@@ -3,8 +3,6 @@ CONFIG_JSON_PATH = "${APPDATA}/unofficial-homestuck-collection/config.json"
 .SECONDEXPANSION:
 .SUFFIXES:
 
-default: test
-
 ## Setup
 
 -include .env
@@ -12,6 +10,8 @@ export ASSET_DIR ASSET_PACK_URL ASSET_PACK_HREF
 
 # CI builds can pass extra yarn args
 YARN_INSTALL_FLAGS ?=
+
+default: test
 
 # We do actually use a dummy install file to track this
 install: package.json yarn.lock
@@ -22,7 +22,7 @@ install: package.json yarn.lock
 
 .PHONY: clean
 clean:
-	yarn cache clean
+	# yarn cache clean
 	-rm yarn-error.log
 	-rm ./install src/imods.tar.gz
 	-rm -r node_modules/.cache/
@@ -30,14 +30,20 @@ clean:
 
 .PHONY: lint
 lint: install
-	yarn run vue-cli-service lint
-	# yarn lint
+	yarn lint
 
 ## Intermediate files
 
 SHARED_INTERMEDIATE=src/imods.tar.gz src/js/crc_imods.json
 
-src/imods.tar.gz: $(wildcard src/imods/*) $(wildcard src/imods/*/*)
+# Can't use make globbing for mods with spaces in path :(
+IMODS_STALE := $(shell [ -f src/imods.tar.gz ] && find src/imods -newer src/imods.tar.gz -print -quit | grep -q . && echo imods-stale)
+
+# really weird no-op target
+.PHONY: imods-stale
+imods-stale:
+
+src/imods.tar.gz: $(IMODS_STALE)
 	# cd src && tar -czf imods.tar.gz imods/
 	cd src && tar -cf - imods/ | gzip -9 - > imods.tar.gz
 # 	-jq '.appVersion = "2.0.0"' ${CONFIG_JSON_PATH} > ${CONFIG_JSON_PATH}.tmp
@@ -64,7 +70,7 @@ test: install ${SHARED_INTERMEDIATE}
 .PHONY: itest
 itest:
 	-rm src/imods.tar.gz
-	SERVE_FLAGS="--reset-last-version" make src/imods.tar.gz test
+	SERVE_FLAGS="--reset-last-version" $(MAKE) src/imods.tar.gz test
 
 # Webapp dev server on :8080, with the asset pack at ASSET_DIR served on :8413
 # Run 'make serve ASSET_DIR="/path/to/Asset Pack V2"'
