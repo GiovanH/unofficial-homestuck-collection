@@ -229,6 +229,7 @@ async function loadArchiveData(){
 
   let data
 
+  // eslint-disable-next-line no-useless-catch
   try {
     // Grab and parse all data jsons
     data = {
@@ -251,6 +252,7 @@ async function loadArchiveData(){
 
   if (!data) throw new Error("Data empty after attempted load")
 
+  // eslint-disable-next-line no-useless-catch
   try {
     // Sanity checks
     const required_keys = ['mspa', 'social', 'news', 'music', 'comics', 'extras']
@@ -309,20 +311,32 @@ function getFlashPath(){
   return flashPath
 }
 
+function findFlashPlugin(){
+  // Path to flash plugin, or undefined if file is missing (ruffle fallback)
+  const flashPath = getFlashPath()
+  if (fs.existsSync(flashPath)) return flashPath
+
+  logger.warn(`Flash plugin not located at ${flashPath}, falling back to ruffle`)
+  return undefined
+}
+
+// False when ppapi flash is unavailable, so the renderer knows to use ruffle
+var flash_plugin_loaded = false
+
 var is_first_run = false
 if (assetDir === undefined) {
   is_first_run = true
 } else {
   try {
-    if (store.has('settings.ruffleFallback') && store.get('settings.ruffleFallback') === true) {
+    if (store.get('settings.ruffleFallback') === true) {
       logger.info("Ruffle fallback enabled, disabling ppapi-level flash player")
     } else {
       // Pick the appropriate flash plugin for the user's platform
-      const flashPath = getFlashPath()
-
-      if (fs.existsSync(flashPath)) {
+      const flashPath = findFlashPlugin()
+      if (flashPath) {
         app.commandLine.appendSwitch('ppapi-flash-path', flashPath)
-      } else throw Error(`Flash plugin not located at ${flashPath}`)
+        flash_plugin_loaded = true
+      }
     }
 
     if (store.has('settings.smoothScrolling') && store.get('settings.smoothScrolling') === false)
@@ -408,7 +422,8 @@ ipcMain.on('STARTUP_GET_INFO', (event) => {
   event.returnValue = {
     port: port,
     userData: app.getPath('userData'),
-    appVersion: APP_VERSION
+    appVersion: APP_VERSION,
+    flashPluginLoaded: flash_plugin_loaded
   }
 })
 
@@ -566,9 +581,9 @@ ipcMain.handle('locate-assets', async (event, payload) => {
       logger.info("New asset directory", assetDir)
       await loadArchiveData() // Run to check if this thows an error
 
-      const flashPath = getFlashPath()
-      // logger.info(assetDir, flashPlugin, flashPath)
-      if (!fs.existsSync(flashPath)) throw Error(`Flash plugin not found at '${flashPath}'`)
+      // Warn only. ppapi flash can't be registered until the next launch, so a
+      // pack without the plugin is still a perfectly good pack.
+      findFlashPlugin()
     } catch (error) {
       logger.debug(error)
       assetDir = prevAssetDir
@@ -775,7 +790,7 @@ async function createWindow () {
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: process.env.ELECTRON_NODE_INTEGRATION,
-      enableRemoteModule: true,
+      contextIsolation: false,
       plugins: true,
       webviewTag: true
     }

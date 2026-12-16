@@ -1,0 +1,41 @@
+# electron-builder starts with this file
+# vue-cli-plugin-electron-builder merges its own defaults on top
+appId: com.bambosh.unofficialhomestuckcollection
+productName: The Unofficial Homestuck Collection
+copyright: Copyright © 2026 GiovanH
+
+# output/app repeat the plugin's defaults so a -c flag can't drop them
+directories:
+  output: dist_electron
+  app: dist_electron/bundled
+  buildResources: build
+files: ['**']
+extends: null
+
+protocols:
+  name: Unofficial Homestuck Collection
+  role: Viewer
+  schemes: [mspa]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64, ia32]
+    - target: zip
+      arch: [x64, ia32]
+  asarUnpack: ['**/*.node']
+  artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [x64]
+  asarUnpack: ['**/*.node']
+  category: entertainment
+  identity: null
+
+linux:
+  target: [AppImage, tar.gz, deb]
+  asarUnpack: ['**/*.node']
+  maintainer: GiovanH <uhscollection@icloud.com>
+  category: game

@@ -88,6 +88,14 @@ build: install ${SHARED_INTERMEDIATE}
 	env NODE_OPTIONS=--max_old_space_size=8192 \
 		yarn run vue-cli-service electron:build
 
+# Unpacked linux build for distro packagers who repackage the tree themselves
+.PHONY: linux-dir
+linux-dir: install ${SHARED_INTERMEDIATE}
+	env NODE_OPTIONS=--max_old_space_size=8192 \
+		yarn run vue-cli-service electron:build --linux dir \
+		$(if $(ELECTRON_DIST),-c.electronDist="$(ELECTRON_DIST)") \
+		$(if $(ELECTRON_VERSION),-c.electronVersion="$(ELECTRON_VERSION)")
+
 .PHONY: publish-release
 publish-release: install ${SHARED_INTERMEDIATE}
 	env NODE_OPTIONS=--max_old_space_size=8192 \

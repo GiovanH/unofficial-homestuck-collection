@@ -1,33 +1,36 @@
 const webpack = require('webpack')
 const { execSync } = require('child_process')
 
-function gitOutput(cmd) {
-  // Special pipeline builds have no .git
+// Undefined when there's no .git, for some pipeline builds 
+// Use BUILD_* environment variables instead.
+function git(args) {
   try {
-    return execSync(cmd, {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim()
+    return execSync(`git ${args}`, {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim()
   } catch (e) {
     return undefined
   }
 }
 
-const git_branch = gitOutput('git rev-parse --abbrev-ref HEAD') || "nobranch"
+const git_branch = process.env.BUILD_BRANCH || git('rev-parse --abbrev-ref HEAD') || "nobranch"
+const git_remote_name = git(`config --get branch.${git_branch}.remote`)
+const git_remote = process.env.BUILD_GIT_REMOTE || git(`config --get remote.${git_remote_name}.url`)
+if (!git_remote) console.warn("No git remote")
 
 var build_info = {
-  'process.env.BUILD_BRANCH': JSON.stringify(git_branch),
-  'process.env.BUILD_DATE': JSON.stringify(new Date().toISOString()),
-  'process.env.BUILD_PLATFORM': JSON.stringify(process.platform),
-  'process.env.BUILD_GIT_REVISION': JSON.stringify(gitOutput('git rev-parse HEAD') || "norev")
+  BUILD_BRANCH: git_branch,
+  BUILD_DATE: new Date().toISOString(),
+  BUILD_PLATFORM: process.platform,
+  BUILD_GIT_REVISION: process.env.BUILD_GIT_REVISION || git('rev-parse HEAD') || "norev",
+  BUILD_GIT_REMOTE: git_remote || "(no remote)",
+  // Build flag: disable update check (managed distribution). 
+  // Baked in when set. Unflagged builds still read this from the environment at runtime,
+  // which is how the flatpak turns it off.
+  ...(process.env.UHC_DISABLE_UPDATE_CHECK ? {UHC_DISABLE_UPDATE_CHECK: true} : {})
 }
 
-try {
-  const git_remote = execSync(`git config --get branch.${git_branch.trim()}.remote`).toString()
-  const git_remote_url = execSync(`git config --get remote.${git_remote.trim()}.url`).toString()
-
-  build_info['process.env.BUILD_GIT_REMOTE'] = JSON.stringify(git_remote_url.trim())
-} catch (e) {
-  build_info['process.env.BUILD_GIT_REMOTE'] = JSON.stringify("(no remote)")
-  console.warn("No git remote")
-}
+var build_info_json = Object.fromEntries(
+  Object.entries(build_info).map(([key, value]) => [`process.env.${key}`, JSON.stringify(value)])
+)
 
 // Browser build (webapp/browser.js) instead of electron. See Makefile `webapp`.
 const is_webapp = Boolean(process.env.UHC_WEBAPP)
@@ -107,7 +110,7 @@ module.exports = {
       .plugin('buildinfo')
       .use(
       webpack.DefinePlugin,
-      [build_info]
+      [build_info_json]
     )
 
     if (is_webapp) {
@@ -150,62 +153,8 @@ module.exports = {
       //     config.plugins.delete("uglify");
       //     config.optimization.minimize(false);
       // },
-      builderOptions: {
-        appId: "com.bambosh.unofficialhomestuckcollection",
-        productName: "The Unofficial Homestuck Collection",
-        copyright: "Copyright © 2026 GiovanH",
-        directories: {
-          buildResources: "build"
-        },
-        protocols: {
-          name: "Unofficial Homestuck Collection",
-          role: "Viewer",
-          schemes: ["mspa"]
-        },
-        win: {
-          target: [
-            // {
-            //   target: "portable",
-            //   arch: [ "x64" ]
-            // },
-            {
-              target: "nsis",
-              arch: [
-                "x64",
-                "ia32"
-              ]
-            },
-            {
-              target: "zip",
-              arch: [
-                "x64",
-                "ia32"
-              ]
-            }
-          ],
-          asarUnpack: [
-            "**/*.node"
-          ],
-          // eslint-disable-next-line no-template-curly-in-string
-          artifactName: "${productName}-${version}-${os}-${arch}.${ext}"
-        },
-        mac: {
-          target: ["dmg"],
-          asarUnpack: [
-            "**/*.node"
-          ],
-          category: "entertainment",
-          identity: null
-        },
-        linux: {
-          target: ["AppImage", "tar.gz", "deb"],
-          asarUnpack: [
-            "**/*.node"
-          ],
-          maintainer: "GiovanH <uhscollection@icloud.com>",
-          category: "game"
-        }
-      }
+      // builderOptions live in electron-builder.yml, which electron-builder
+      // reads itself; see the note there.
     }
   }
 }

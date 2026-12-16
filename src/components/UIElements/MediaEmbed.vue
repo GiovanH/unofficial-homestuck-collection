@@ -157,7 +157,7 @@ export default {
     },
     ruffleEmbed() {
       // At some point between 2025.3.14 and 2025.4.13 ruffle stopped supporting our old runtime. Damn. -->
-      if (this.$localData.settings.ruffleFallback) {
+      if (this.$useRuffle) {
         if (this.$isWebApp) {
           return '<script src="https://unpkg.com/@ruffle-rs/ruffle"><\/script>'
         } else {

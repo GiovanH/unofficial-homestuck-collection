@@ -9,6 +9,7 @@
 
 <script>
 const semver = require("semver");
+const { updatesAreExternal } = require("@/js/buildFlags.js")
 
 const tagToSemver = (tag_name) => tag_name.replace(/^[Vv]/, '').replace(/-\w*$/, '')
 
@@ -73,8 +74,7 @@ export default {
   watch: {
   },
   mounted(){
-    const is_flatpak = !!(process.env.container)
-    if (this.$localData.settings.allowSysUpdateNotifs && !is_flatpak) {
+    if (this.$localData.settings.allowSysUpdateNotifs && !updatesAreExternal) {
       const now = new Date()
       const last_checked = new Date(this.$localData.settings.lastCheckedUpdate)
       const one_day = (12 * 60 * 60 * 1000)

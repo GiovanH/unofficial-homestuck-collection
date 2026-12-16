@@ -46,7 +46,7 @@ if (!window.isWebApp) {
   log = require('@/../webapp/logPolyfill.js')
 }
 
-var {port, appVersion} = ipcRenderer.sendSync('STARTUP_GET_INFO')
+var {port, appVersion, flashPluginLoaded} = ipcRenderer.sendSync('STARTUP_GET_INFO')
 
 Resources.init({
   assets_root: window.isWebApp ? window.webAppAssetPackHref : `http://127.0.0.1:${port}/`
@@ -119,7 +119,10 @@ Vue.mixin({
       return this.$localData.settings.newReader.current
     },
     $logger() { return log.scope(this.$options.name || this.$options._componentTag || "undefc!")},
-    $isWebApp() { return window.isWebApp || false }
+    $isWebApp() { return window.isWebApp || false },
+    $useRuffle() {
+      return Boolean(this.$localData.settings.ruffleFallback || flashPluginLoaded === false)
+    }
   },
   methods: {
     $resolvePath(to){

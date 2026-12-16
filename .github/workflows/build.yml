@@ -2,67 +2,48 @@ name: Build electron releases
 
 env:
   NODE_VERSION: "18.20"
-  CYPRESS_INSTALL_BINARY: 0 # e2e tests only run locally against the webapp
+  CYPRESS_INSTALL_BINARY: 0
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "develop" ]
+  pull_request:
 
 jobs:
-  # prep-release:
-  #   name: Create GitHub Release
-  #   runs-on: ubuntu-latest
-  #   outputs:
-  #     release_id: ${{ steps.create_release.outputs.id }}
-  #     upload_url: ${{ steps.create_release.outputs.upload_url }}
-  #   steps:
-  #   - uses: actions/checkout@v2
-  #     with:
-  #       fetch-depth: 0
-  #   - id: package_json
-  #     run: |
-  #       content=`cat ./package.json`
-  #       # the following lines are only required for multi line json
-  #       content="${content//'%'/'%25'}"
-  #       content="${content//$'\n'/'%0A'}"
-  #       content="${content//$'\r'/'%0D'}"
-  #       # end of optional handling for multi line json
-  #       echo "::set-output name=json::$content"
-  #   - name: Create tag
-  #     id: create_tag
-  #     run: |
-  #       if [[ "$(basename "${{ github.ref }}")" == "main" ]]; then
-  #         tag=v${{ fromJson(steps.package_json.outputs.json).version }}
-  #       else
-  #         tag=$(basename "${{ github.ref }}")-${{ fromJson(steps.package_json.outputs.json).version }}-$(date +%Y%m%d.%H%M%S)
-  #       fi
-  #       echo "tag=$tag" >> $GITHUB_OUTPUT
-  #   - name: Create Release
-  #     id: create_release
-  #     uses: actions/create-release@v1
-  #     env:
-  #       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #     with:
-  #       tag_name: ${{ steps.create_tag.outputs.tag }}
-  #       release_name: ${{ steps.create_tag.outputs.tag }}
-  #       draft: true
-  #       prerelease: false
+  check:
+    name: Lint and build the webapp
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "${{ env.NODE_VERSION }}"
+        cache: yarn
+    - run: pipx install jinja2-cli
+    - run: make install
+    # - run: make lint
+    #   continue-on-error: true
+    - run: make webapp
 
   build-matrix:
-    # needs: [ prep-release ]
+    name: Release
+    if: github.event_name == 'push'
+
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest, macos-13 ]
+        os: [ ubuntu-latest, windows-latest, macos-15-intel ]
 
     runs-on: ${{ matrix.os }}
 
     # Platform-agnostic build
     steps:
-    - uses: actions/checkout@v3
-    - uses: mskelton/setup-yarn@v1.4.0
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
       with:
         node-version: "${{ env.NODE_VERSION }}"
+        cache: yarn
     - run: make install
     - run: make publish-release
       env:

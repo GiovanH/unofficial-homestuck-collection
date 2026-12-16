@@ -487,6 +487,7 @@
 </template>
 
 <script>
+import { updatesAreExternal } from '@/js/buildFlags.js'
 import GenericCardPage from '@/components/Template/GenericCardPage.vue'
 import PageText from '@/components/StoryPage/PageText.vue'
 import SpoilerBox from '@/components/UIElements/SpoilerBox.vue'
@@ -602,7 +603,8 @@ export default {
           model: "allowSysUpdateNotifs",
           label: "Update notifications",
           desc: "Unless this setting is disabled, the collection will check to see if there's a new version of the app available when it starts up and alert you if there is.",
-          platform_whitelist: ['electron']
+          // disabled update check = empty whitelist
+          platform_whitelist: updatesAreExternal ? [] : ['electron']
         }, {
           model: "useTabbedBrowsing",
           label: "Tabbed Browsing",

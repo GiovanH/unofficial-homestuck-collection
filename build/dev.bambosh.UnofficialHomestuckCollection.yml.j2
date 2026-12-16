@@ -13,9 +13,7 @@ finish-args:
   - --share=network
   - --device=dri
   - --filesystem=home
-build-options:
-  env:
-    pkgver: {{ pkgver }}
+  - --env=UHC_DISABLE_UPDATE_CHECK=1
 modules:
   - name: unofficial-homestuck-collection
     buildsystem: simple
@@ -23,7 +21,7 @@ modules:
     build-commands:
       - tar -xf unofficial-homestuck-collection-*.tar.gz
       - rm unofficial-homestuck-collection-*.tar.gz
-      - cp -ar unofficial-homestuck-collection-${pkgver} ${FLATPAK_DEST}/unofficial-homestuck-collection
+      - cp -ar unofficial-homestuck-collection-*/ ${FLATPAK_DEST}/unofficial-homestuck-collection
       - |
         for i in 16x16 24x24 32x32 48x48 64x64 128x128 256x256 512x512; do
           install -Dm644 build/icons/$i.png /app/share/icons/hicolor/$i/apps/dev.bambosh.UnofficialHomestuckCollection.png
@@ -35,10 +33,21 @@ modules:
       - type: file
         url: "{{ asset_url }}"
         sha256: "{{ asset_sha }}"
+        # Flathub update bot
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/GiovanH/unofficial-homestuck-collection/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name == "unofficial-homestuck-collection-" + $version + ".tar.gz") | .browser_download_url
       # Required for icons, desktop file and appstream file
       - type: git
         url: https://github.com/GiovanH/unofficial-homestuck-collection.git
+        tag: "v{{ pkgver }}"
         commit: "{{ commit_hash }}"
+        x-checker-data:
+          type: git
+          tag-pattern: "^v([\\d.]+)$"
+          version-scheme: semantic
       # Wrapper to launch the app
       - type: script
         dest-filename: unofficial-homestuck-collection
