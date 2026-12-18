@@ -124,6 +124,23 @@ docker:
 cypress:
 	env ELECTRON_EXTRA_LAUNCH_ARGS=--mute-audio yarn run cypress run
 
+## Release metadata
+
+METAINFO = build/dev.bambosh.UnofficialHomestuckCollection.metainfo.xml
+PYTHON ?= python3
+
+# Add a release's notes to the flatpak metainfo. Defaults to the newest
+# Run 'make metainfo-release TAG=v2.8.1' for a specific one
+.PHONY: metainfo-release
+metainfo-release:
+	gh release view $(TAG) --json tagName,publishedAt,url,body \
+		| "$(PYTHON)" build/add_metainfo_release.py --metainfo $(METAINFO)
+
+# Flathub's validator. Only runs on linux/CI
+.PHONY: metainfo-lint
+metainfo-lint:
+	flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream $(METAINFO)
+
 .PHONY: help
 help:
 	grep -E '(^[^.#[:space:]].*:)|(##)' Makefile

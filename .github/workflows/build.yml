@@ -26,6 +26,11 @@ jobs:
     #   continue-on-error: true
     - run: make webapp
 
+    - name: Validate the flatpak metainfo
+      uses: docker://ghcr.io/flathub/flatpak-builder-lint:latest
+      with:
+        args: appstream build/dev.bambosh.UnofficialHomestuckCollection.metainfo.xml
+
   build-matrix:
     name: Release
     if: github.event_name == 'push'

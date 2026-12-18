@@ -15,22 +15,6 @@ git-future *args:
       git commit || :
     done
 
-xml_release:
-    #!/bin/bash
-    latest_incl_pre="$(gh release list --json tagName | jq -r '.[0].tagName' | dos2unix)"
-    release="$(gh release view $latest_incl_pre --json tagName,publishedAt,url,body)"
-    export body="$(echo "$release" | yq -p json '.body' | /usr/bin/env python3 -m markdown)"
-
-    echo "$release" | yq -p json -o xml '. | {
-        "release": {
-          "+@version": (.tagName | sub("v", "")),
-          "+@type": "stable",
-          "+@date": (.publishedAt),
-          "url": .url,
-          "description": (strenv(body) | fromxml)
-        }
-      }'
-
 flatpak:
     #!/bin/bash
     . ~/.bashrc
@@ -52,11 +36,9 @@ flatpak:
           '
     )
 
-    # commit_hash="$(git rev-list -n 1 $release_tag)"
-    # logparam "Release tag" "$release_tag" "has commit hash" "$commit_hash"
-
-    commit_hash="$(git rev-parse origin-gio/develop)"
-    logparam "Develop head (w/ metadata) has commit hash" "$commit_hash"
+    # The tag includes its own release notes, so the metainfo is current
+    commit_hash="$(git rev-list -n 1 $release_tag)"
+    logparam "Release tag" "$release_tag" "has commit hash" "$commit_hash"
 
     tarurl="$(echo $json_release | jq -r .url)"
 

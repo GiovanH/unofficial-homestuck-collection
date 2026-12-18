@@ -1,0 +1,47 @@
+name: Add release to metainfo
+
+# Run this against the *draft* release before publishing it.
+# Locally: make metainfo-release TAG=v2.8.1
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to add (defaults to the newest release)
+        required: false
+      branch:
+        description: Branch being released
+        default: develop
+
+jobs:
+  add-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.branch }}
+
+    - run: python3 -m pip install markdown
+
+    - name: Add the entry
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: make metainfo-release TAG=${{ inputs.tag }}
+
+    - name: Open a pull request
+      uses: peter-evans/create-pull-request@v7
+      with:
+        branch: metainfo/${{ inputs.tag || github.run_id }}
+        base: ${{ inputs.branch }}
+        title: "Add ${{ inputs.tag }} release notes to the metainfo"
+        body: |
+          Generated from the release notes by `build/add_metainfo_release.py`.
+          Check the wording before merging; the markdown conversion carries the
+          whole release body across, boilerplate included.
+
+          Merge this before publishing the release.
+        commit-message: "Add ${{ inputs.tag }} release notes to the metainfo"
