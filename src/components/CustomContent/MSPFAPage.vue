@@ -16,11 +16,11 @@
               </div>
               <div class="hidden">
                 <!-- Preload images -->
-                <BBCode v-for="n in page.n.filter(n => story.p[n])" :key="n" :code="story.p[n].b" />
+                <BBCode v-for="n in page.n.filter(n => story.p[n - 1])" :key="n" :code="story.p[n - 1].b" />
               </div>
               <div id="foot">
                 <div id="links">
-                  <div v-for="n in page.n.filter(n => story.p[n])" :key="n">
+                  <div v-for="n in page.n.filter(n => story.p[n - 1])" :key="n">
                     <a :href="`/mspfa/${storyId}/${n}`">
                       <span v-html="getPageCommand(n)" />
                     </a>
@@ -221,7 +221,7 @@ export default {
       const next = this.page.n[0]
       if (dir == 'left' && (this.pageNum - 1) &&  frame.$el.scrollLeft == 0) 
         this.$pushURL(`/mspfa/${this.storyId}/${this.pageNum - 1}`)
-      else if (dir == 'right' && this.story.p[next] && frame.$el.scrollLeft + frame.$el.clientWidth == frame.$el.scrollWidth)
+      else if (dir == 'right' && this.story.p[next - 1] && frame.$el.scrollLeft + frame.$el.clientWidth == frame.$el.scrollWidth)
         this.$pushURL(`/mspfa/${this.storyId}/${next}`)
     },
     getPageCommand(n, default_){
