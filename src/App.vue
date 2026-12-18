@@ -173,6 +173,8 @@
       archiveReload() {
         this.memoizedClearAll()
 
+        require('@/search.js').default.clearChapterIndex()
+
         this.$root.loadState = "LOADING"
         this.$nextTick(function () {
           // Don't show loading screen, "soft" reload

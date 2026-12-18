@@ -205,7 +205,7 @@ function resolveAssetsProtocol(asset_url, loopcheck) {
       } else {
         loopcheck.push(mod_route)
         // mod_route may no longer be an assets:// url, perform full resolve
-        if (asset_url.startsWith("assets://")) {
+        if (mod_route.startsWith("assets://")) {
           return resolveAssetsProtocol(mod_route, loopcheck)
         } else {
           return resolveURL(mod_route)
@@ -479,7 +479,7 @@ function getChapter(key) {
   if (!p) {
     switch (key) {
       case 'jb2_000000': return 'Jailbreak'
-      case 'MC00001': return 'Blood Spade'
+      case 'mc0001': return 'Blood Spade'
       case 'pony': return 'Homestuck Act 3'
       case 'darkcage': return 'Homestuck Act 6 Intermission 1'
       case 'pony2': return 'Homestuck Act 2'

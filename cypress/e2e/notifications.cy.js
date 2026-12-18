@@ -134,5 +134,17 @@ describe('notifications', () => {
         }
       }
     })
+
+    // The gap after 008752 spans 14 news posts, well over maxActiveNotifs, so
+    // they collapse into a single "New news posts" notification
+    it("groups a flood of news posts behind a real link", () => {
+      cy.newReaderToPage('008751')
+      cy.window().then((win) => cy.writeSetting(win, 'subNotifications', true))
+      cy.jumpBoxNav('/mspa/008752')
+
+      cy.contains('li.notif', 'new news posts').click()
+      // News ids are dates, like 10-17-13
+      cy.location('pathname').should('match', /^\/news\/[\d-]+$/)
+    })
   })
 })

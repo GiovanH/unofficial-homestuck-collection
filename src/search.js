@@ -102,7 +102,7 @@ async function doSearch(payload) {
   // Generate results from FlexSearch object
   const sortFn = (a, b) => {
     const aKey = Number.isNaN(parseInt(a.key)) ? keyAlias[a.key] : parseInt(a.key)
-    const bKey = Number.isNaN(parseInt(b.key)) ? keyAlias[a.key] : parseInt(b.key)
+    const bKey = Number.isNaN(parseInt(b.key)) ? keyAlias[b.key] : parseInt(b.key)
     return (payload.sort == 'desc')
       ? aKey > bKey ? -1 : aKey < bKey ? 1 : 0
       : aKey < bKey ? -1 : aKey > bKey ? 1 : 0
@@ -165,12 +165,12 @@ async function doSearch(payload) {
     const spread_indexes = Array.from(
       indexes.reduce((acc, i) => {
         const spread = 2
-        for (let j = Math.max(0, i - spread); j < Math.min(page_lines.length, i + spread); j++) {
+        for (let j = Math.max(0, i - spread); j <= Math.min(page_lines.length - 1, i + spread); j++) {
           acc.add(j)
         }
         return acc
       }, new Set())
-    ).sort()
+    ).sort((a, b) => a - b)
 
     const matching_lines = separateNonConsecutive(
       spread_indexes.filter(i => page_lines[i]),

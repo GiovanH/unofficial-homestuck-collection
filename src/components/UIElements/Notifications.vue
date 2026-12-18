@@ -209,11 +209,10 @@ export default {
           notifications_between.forEach(notif => this.queueNotif(notif)) 
         } else {
           const newspost_0 = notifications_between[0]
-          this.$logger.info(newspost_0)
           this.queueNotif({
             title: 'New news posts',
             desc: `${notif_timestamps_between.length} new news posts`,
-            url: `/news/${newspost_0.id}`,
+            url: newspost_0.url,
             thumb: '/archive/collection/archive_news.png'
           })
         }

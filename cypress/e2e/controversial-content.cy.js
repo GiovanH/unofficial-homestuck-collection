@@ -277,7 +277,7 @@ describe('controversial content toggles', () => {
           // .srcEndsWith('/52-summerteen-romance/31_old.png')
           .should('have.attr', 'src')
           .should(src => {
-            expect(src.endsWith('/52-summerteen-romance/31_old.png')).to.be.true;
+            expect(src.endsWith('/52-summerteen-romance/31_old.png')).to.be.true
           })
           .then(src => cy.expectValidAsset(src))
       })

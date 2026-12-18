@@ -108,6 +108,17 @@ const libMspaToViz = {
   // "000015":              JSON.stringify({s: 'ryanquest', p: 15}),
 }
 
+// The secret pages are keyed the way the rest of resources.js spells them
+const libPageToChapter = {
+  135: 'Jailbreak',
+  'jb2_000000': 'Jailbreak',
+  136: 'Bard Quest',
+  'mc0001': 'Blood Spade',
+  1892: 'Problem Sleuth Epilogue',
+  'pony': 'Homestuck Act 3',
+  'darkcage': 'Homestuck Act 6 Intermission 1'
+}
+
 const expectMapValueEqual = (lib, fnprop) => {
   for (const query in lib) {
     const expected = lib[query]
@@ -160,5 +171,9 @@ describe('story logic', () => {
 
   describe('getStoryNum', () => {
     expectMapValueEqual(libPageToStoryNum, `vm.$getStoryNum`)
+  })
+
+  describe('getChapter', () => {
+    expectMapValueEqual(libPageToChapter, `vm.$getChapter`)
   })
 })

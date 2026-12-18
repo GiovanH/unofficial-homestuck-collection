@@ -24,9 +24,7 @@
     "electron:build": "vue-cli-service electron:build",
     "electron:serve": "vue-cli-service electron:serve",
     "electron:generate-icons": "electron-icon-builder --input=./public/icon.png --output=build --flatten",
-    "dev": "vue-cli-service electron:serve",
-    "postinstall": "electron-builder install-app-deps",
-    "postuninstall": "electron-builder install-app-deps"
+    "dev": "vue-cli-service electron:serve"
   },
   "main": "background.js",
   "dependencies": {
@@ -76,6 +74,7 @@
     "electron-icon-builder": "^1.0.2",
     "eslint": "^8",
     "eslint-config-standard": "^17.1.0",
+    "eslint-plugin-chai-friendly": "^1.2.1",
     "eslint-plugin-cypress": "^3.3.0",
     "eslint-plugin-import": "^2.22.1",
     "eslint-plugin-n": "^16",
@@ -93,6 +92,7 @@
   },
   "resolutions": {
     "@achrinza/node-ipc": "^10",
+    "@types/minimatch": "5.1.2",
     "acorn-jsx": "^5.3.2",
     "terser-webpack-plugin": "^3.0.3",
     "vue-cli-plugin-electron-builder/electron-builder": "^24",

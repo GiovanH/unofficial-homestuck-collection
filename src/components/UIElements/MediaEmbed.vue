@@ -28,7 +28,7 @@
     </div>
     <canvas
       :width="width || flashProps.width"
-      :height="height || ($localData.settings.jsFlashes && flashProps.id in cropHeight) ? cropHeight[flashProps.id] : flashProps.height"
+      :height="height || (($localData.settings.jsFlashes && flashProps.id in cropHeight) ? cropHeight[flashProps.id] : flashProps.height)"
       style="width: 100%; height: 100%;"></canvas>
   </button>
   <iframe v-else-if="mediaType === 'swf'"
@@ -91,6 +91,7 @@ export default {
       source: undefined,
       lastStartedAudio: undefined,
       shouldEnsaftenWebviews: true,
+      consoleListenerAttached: false,
       reducedMotionFlashConfirmed: false,
       timer: {
         interval: undefined,
@@ -307,12 +308,15 @@ export default {
         const webview = event.srcElement
 
         // copy console messages
-        webview.addEventListener("console-message", (event) => {
-          this.$logger.info(event.message)
-          if (event.message == "!!onDisabledEvent") {
-            this.$emit('blockedevent')
-          }
-        })
+        if (!this.consoleListenerAttached) {
+          this.consoleListenerAttached = true
+          webview.addEventListener("console-message", (event) => {
+            this.$logger.info(event.message)
+            if (event.message == "!!onDisabledEvent") {
+              this.$emit('blockedevent')
+            }
+          })
+        }
 
         // ensaften webviews
         if (this.shouldEnsaftenWebviews) {

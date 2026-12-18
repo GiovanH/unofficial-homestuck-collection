@@ -52,6 +52,12 @@ const LOADED_TAB_LIMIT = 10
 const DEAD_TAB_LIMIT = 15
 const HISTORY_LIMIT = 350
 
+// remove value from array only if value is in array
+function removeFrom(array, value) {
+  const index = array.indexOf(value)
+  if (index >= 0) array.splice(index, 1)
+}
+
 const DEFAULT_TABDATA = {
   activeTabKey: "000",
   tabs: {
@@ -438,7 +444,7 @@ class LocalData {
               this.temp.loadedTabList.push(key)
               while (this.temp.loadedTabList.length > LOADED_TAB_LIMIT) this.temp.loadedTabList.shift()
             } else {
-              this.temp.loadedTabList.splice(this.temp.loadedTabList.indexOf(key), 1)
+              removeFrom(this.temp.loadedTabList, key)
               this.temp.loadedTabList.push(key)
             }
           }
@@ -456,9 +462,9 @@ class LocalData {
 
           const sortedIndex = this.tabData.sortedTabList.indexOf(key)
 
-          this.tabData.tabList.splice(this.tabData.tabList.indexOf(key), 1)
-          this.tabData.sortedTabList.splice(this.tabData.sortedTabList.indexOf(key), 1)
-          this.temp.loadedTabList.splice(this.temp.loadedTabList.indexOf(key), 1)
+          removeFrom(this.tabData.tabList, key)
+          removeFrom(this.tabData.sortedTabList, key)
+          removeFrom(this.temp.loadedTabList, key)
 
           this.tabData.closedTabList.push({key: key, index: sortedIndex})
           while (this.tabData.closedTabList.length > DEAD_TAB_LIMIT) {
@@ -495,7 +501,7 @@ class LocalData {
 
         TABS_CLOSE_ALL_OTHERS(key = this.tabData.activeTabKey) {
             const hitlist = [...this.tabData.sortedTabList]
-            hitlist.splice(this.tabData.sortedTabList.indexOf(key), 1)
+            removeFrom(hitlist, key)
             hitlist.reverse().forEach(key => this.TABS_CLOSE(key))
         },
 
@@ -607,7 +613,7 @@ class LocalData {
         },
         SAVES_DELETE(key){
           if (key in this.saveData.saves) {
-            this.saveData.saveList.splice(this.saveData.saveList.indexOf(key), 1)
+            removeFrom(this.saveData.saveList, key)
             this.$delete(this.saveData.saves, key)
 
             this.saveLocalStorage()
