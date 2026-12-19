@@ -69,6 +69,7 @@ export default {
     return {
       results: [],
       busy: false,
+      searchSerial: 0,
       freshStart: true,
       inputText: '',
       lastSearch: {},
@@ -115,6 +116,7 @@ export default {
   methods: {
     async doSearch() {
       this.busy = true
+      const serial = ++this.searchSerial
       await this.$nextTick()
 
       let input = this.query // this.inputText
@@ -155,10 +157,20 @@ export default {
       
       this.$logger.info(input, searchPayload)
       
-      const results = await search.doSearch(searchPayload)
+      try {
+        const results = await search.doSearch(searchPayload)
+        if (serial !== this.searchSerial) return
 
-      this.results = this.$isNewReader ? results.filter(result => !this.$pageIsSpoiler(result.mspa_num)) : results
-      this.onSearchDone()
+        this.results = this.$isNewReader ? results.filter(result => !this.$pageIsSpoiler(result.mspa_num)) : results
+        this.onSearchDone()
+      } catch (e) {
+        if (serial !== this.searchSerial) return
+
+        this.$logger.error("Search failed for", searchPayload, e)
+        this.results = []
+        this.freshStart = false
+        this.busy = false
+      }
     },
     onSearchDone(){
       this.freshStart = false

@@ -225,7 +225,7 @@ export default {
     },
     spaceBarEvent(e) {
       // If navigation is hidden, abort now (unless force is on)
-      if (this.hideNav && !this.forceKeyboardEnable)
+      if (this.hideNav && !this.$archive.tweaks.forceKeyboardEnable)
         return
 
       if (this.$refs.textContent) {

@@ -231,7 +231,7 @@ export default {
     delete LivePage.computed.__file
     this.$nextTick(() => {
       this.tabFrame.$el.addEventListener('scroll', this.handleScroll)
-      setTimeout(this.reloadBboxes(), 2000)
+      setTimeout(this.reloadBboxes, 2000)
     })
   },
   destroyed () {

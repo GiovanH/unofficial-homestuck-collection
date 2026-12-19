@@ -64,6 +64,22 @@ protocol.registerSchemesAsPrivileged([
   }
 ])
 
+// If the renderer drops synchronous requests, the process will hang (grey screen)
+const RESOLVE_TIMEOUT = 10000
+
+function onOnceReply(reply_channel, onReply, onTimeout) {
+  const timer = setTimeout(() => {
+    ipcMain.removeAllListeners(reply_channel)
+    logger.warn("No reply within", RESOLVE_TIMEOUT, "ms for", reply_channel)
+    onTimeout()
+  }, RESOLVE_TIMEOUT)
+
+  ipcMain.once(reply_channel, (event, ...args) => {
+    clearTimeout(timer)
+    onReply(...args)
+  })
+}
+
 // zoom functions
 function zoomIn() {
   if (win) {
@@ -728,11 +744,12 @@ async function getFrame(filePath) {
       frames: 0,
       outputType: 'png'
     })
+    const frameImage = frameData[0].getImage()
     const pngBuffer = await new Promise((resolve, reject) => {
       const chunks = []
-      frameData[0].getImage().on('data', chunk => chunks.push(chunk))
-      frameData[0].getImage().on('end', () => resolve(Buffer.concat(chunks)))
-      frameData[0].getImage().on('error', reject)
+      frameImage.on('data', chunk => chunks.push(chunk))
+      frameImage.on('end', () => resolve(Buffer.concat(chunks)))
+      frameImage.on('error', reject)
     })
     return nativeImage.createFromBuffer(
       pngBuffer
@@ -765,9 +782,17 @@ ipcMain.handle('copy-image', async (event, payload) => {
   clipboard.writeImage(native)
 })
 
-let openedWithUrl
 const OPENWITH_PROTOCOL = 'mspa'
 
+let openedWithUrl
+
+// 'open-url' only fires on darwin and needs the url from argv
+if (process.platform !== 'darwin') {
+  openedWithUrl = process.argv.find(arg => arg.startsWith(OPENWITH_PROTOCOL + '://'))
+}
+
+// macos also runs this from "activate" when all the windows are *unminimized*, 
+// so can't register set-sys-icon or set-title in here
 async function createWindow () {
   // Create the browser window.
 
@@ -852,7 +877,7 @@ async function createWindow () {
       // const redirectURL = Resources.resolveAssetsProtocol(details.url)
       const reply_channel = 'RESOURCES_RESOLVE_ASSETS_PROTOCOL' + details.url
       win.webContents.send('RESOURCES_RESOLVE_ASSETS_PROTOCOL', reply_channel, details.url)
-      ipcMain.once(reply_channel, (event, redirectURL) => {
+      onOnceReply(reply_channel, (redirectURL) => {
         // Every path must call callback, or the request hangs
         if (!redirectURL) {
           callback({cancel: true})
@@ -864,13 +889,13 @@ async function createWindow () {
           const redirect_callback = {redirectURL}
           callback(redirect_callback)
         }
-      })
+      }, () => callback({cancel: true}))
     } else {
       // const destination_url = Resources.resolveURL(details.url)
 
       const reply_channel = 'RESOURCES_RESOLVE_URL' + details.url
       win.webContents.send('RESOURCES_RESOLVE_URL', reply_channel, details.url)
-      ipcMain.once(reply_channel, (event, destination_url) => {
+      onOnceReply(reply_channel, (destination_url) => {
         if (!destination_url) {
           callback({cancel: true})
         } else if (details.url == destination_url) {
@@ -889,7 +914,7 @@ async function createWindow () {
           } else
             callback(redirect_callback)
         }
-      })
+      }, () => callback({cancel: true}))
     }
   })
 
@@ -902,7 +927,7 @@ async function createWindow () {
     // const parsedURL = Resources.resolveURL(url)
     const reply_channel = 'RESOURCES_RESOLVE_URL_REPLY' + url
     win.webContents.send('RESOURCES_RESOLVE_URL', reply_channel, url)
-    ipcMain.once(reply_channel, (event, parsedURL) => {
+    onOnceReply(reply_channel, (parsedURL) => {
       logger.info(`new-window: ${url} ===> ${parsedURL}`)
 
       // If the given URL is still external, open a browser window.
@@ -910,7 +935,7 @@ async function createWindow () {
         shell.openExternal(url)
       else
         win.webContents.send('TABS_NEW', {url: parsedURL, adjacent: true})
-    })
+    }, () => logger.warn("Dropped new-window for", url))
   })
 
   if (process.env.WEBPACK_DEV_SERVER_URL) {
@@ -926,35 +951,36 @@ async function createWindow () {
     win = null
   })
 
-  var current_icon // = "@/icons/icon"
-  // win.setIcon(current_icon)
-
-  ipcMain.on('set-sys-icon', (event, new_icon) => {
-    // eslint-disable-next-line no-undef
-    new_icon = (new_icon || `@/icons/icon`).replace(/^@/, __static)
-    if (new_icon && (new_icon != current_icon)) {
-      try {
-        if (process.platform == "win32") {
-          new_icon += ".ico"
-        } else {
-          new_icon += ".png"
-        }
-        logger.info("Changing icon to", new_icon, process.platform)
-        win.setIcon(new_icon)
-        current_icon = new_icon
-      } catch (e) {
-        logger.error("Couldn't change icon; platform issue?", process.platform, new_icon, e)
-      }
-    }
-  })
-
-  ipcMain.on('set-title', (event, new_title) => {
-    win.setTitle(new_title)
-  })
-
-  if (openedWithUrl)
+  if (openedWithUrl) {
     win.webContents.send('TABS_PUSH_URL', openedWithUrl.replace(OPENWITH_PROTOCOL + '://', "/"))
+  }
 }
+
+var current_icon
+
+ipcMain.on('set-sys-icon', (event, new_icon) => {
+  if (!win) return
+  // eslint-disable-next-line no-undef
+  new_icon = (new_icon || `@/icons/icon`).replace(/^@/, __static)
+  if (new_icon && (new_icon != current_icon)) {
+    try {
+      if (process.platform == "win32") {
+        new_icon += ".ico"
+      } else {
+        new_icon += ".png"
+      }
+      logger.info("Changing icon to", new_icon, process.platform)
+      win.setIcon(new_icon)
+      current_icon = new_icon
+    } catch (e) {
+      logger.error("Couldn't change icon; platform issue?", process.platform, new_icon, e)
+    }
+  }
+})
+
+ipcMain.on('set-title', (event, new_title) => {
+  if (win) win.setTitle(new_title)
+})
 
 app.removeAsDefaultProtocolClient(OPENWITH_PROTOCOL)
 if (!isDevelopment) {

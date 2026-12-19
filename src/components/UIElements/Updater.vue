@@ -64,10 +64,12 @@ export default {
     async doUpdateCheck(){
       try {
         const response = await fetch(`https://api.github.com/repos/${this.ghOwner}/${this.ghRepo}/releases`)
-        const data = await response.json()
-        this.ghReleasesRaw = data
-      } catch {
+        if (!response.ok) throw Error(`github returned ${response.status}`)
+        this.ghReleasesRaw = await response.json()
+        this.$localData.settings.lastCheckedUpdate = new Date().toISOString()
+      } catch (e) {
         // Probably just offline, pass
+        this.$logger.info("Update check failed, will retry next launch", e)
       }
     }
   },
@@ -77,10 +79,10 @@ export default {
     if (this.$localData.settings.allowSysUpdateNotifs && !updatesAreExternal) {
       const now = new Date()
       const last_checked = new Date(this.$localData.settings.lastCheckedUpdate)
-      const one_day = (12 * 60 * 60 * 1000)
-      if (last_checked == "Invalid Date" || now - last_checked > one_day) {
+      const check_interval_days = 1
+      const check_interval = (check_interval_days * 24 * 60 * 60 * 1000) 
+      if (last_checked == "Invalid Date" || now - last_checked > check_interval) {
         this.doUpdateCheck()
-        this.$localData.settings.lastCheckedUpdate = now.toISOString()
       } else {
         this.$logger.info("Skipping update check, already checked", last_checked)
       }
