@@ -4,7 +4,7 @@
       <div class="settings newReader">
         <h2>New Reader Mode</h2>
         
-        <NewReaderControls 
+        <NewReaderControls ref="newReaderControls"
           :handleEnable="onNewReaderEnable"
           :handleDisable="onNewReaderDisable"
           :handleChange="onNewReaderChange"
@@ -482,7 +482,7 @@
         </div>
       </div>
     </div>
-    <SubSettingsModal ref="modal" />
+    <SubSettingsModal ref="modal" @needsarchivereload="queueArchiveReload" />
   </GenericCardPage>
 </template>
 
@@ -795,7 +795,7 @@ export default {
         if (answer === true)
           this.$updateNewReader(pageId, true)
         else
-          this.newReaderPage = this.$newReaderCurrent
+          this.$refs.newReaderControls.resetInput()
       })
     },
     onNewReaderEnable(pageId) {
@@ -818,7 +818,7 @@ export default {
       }
       ipcRenderer.invoke('prompt-okay-cancel', args).then(answer => {
         if (answer === true) {
-          this.newReaderPage = this.$mspaOrVizNumber(this.$newReaderCurrent)
+          this.$refs.newReaderControls.resetInput()
           this.$localData.root.NEW_READER_CLEAR()
         }
       })

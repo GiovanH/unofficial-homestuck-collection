@@ -78,8 +78,9 @@ itest:
 serve: install webapp/browser.js
 	test -n "${ASSET_DIR}" || (echo "Set ASSET_DIR to your asset pack directory" && false)
 	env PORT=8413 ASSET_DIR="${ASSET_DIR}" node webapp/server.js & \
-		trap "kill $$!" EXIT; \
-		env UHC_WEBAPP=1 yarn run vue-cli-service serve webapp/browser.js
+		assets=$$!; \
+		trap 'kill $$assets 2>/dev/null; wait $$assets 2>/dev/null' INT TERM EXIT; \
+		env UHC_WEBAPP=1 ./node_modules/.bin/vue-cli-service serve webapp/browser.js
 
 ## Building output
 
@@ -100,9 +101,6 @@ linux-dir: install ${SHARED_INTERMEDIATE}
 publish-release: install ${SHARED_INTERMEDIATE}
 	env NODE_OPTIONS=--max_old_space_size=8192 \
 		yarn run vue-cli-service electron:build -p always
-	# Don't bundle non-unified NSIS builds
-	-rm dist_electron/*-win-ia32.exe
-	-rm dist_electron/*-win-x64.exe
 
 # Build the webapp to dist/. Doesn't need the asset pack; host it with webapp/server.js
 .PHONY: webapp

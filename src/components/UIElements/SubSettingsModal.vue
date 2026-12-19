@@ -109,6 +109,7 @@ const ipcRenderer = require('IpcRenderer')
 
 export default {
   name: 'modal',
+  emits: ['needsarchivereload'],
   props: ['tab'],
   components: {
     StoryPageLink
@@ -160,8 +161,8 @@ export default {
       this.storeKey = undefined
       this.info_only = undefined
 
-      if (this.modopt.needsArchiveReload && this.$parent.queueArchiveReload) {
-        this.$parent.queueArchiveReload()
+      if (this.modopt.needsArchiveReload) {
+        this.$emit('needsarchivereload')
       }
       // TODO: Track if options have been changed, and hardreload
       // if a reload is required & options have changed requiring it

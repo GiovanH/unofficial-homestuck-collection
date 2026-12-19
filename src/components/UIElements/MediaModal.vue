@@ -26,6 +26,7 @@ import FlashCredit from '@/components/UIElements/FlashCredit.vue'
 
 var shell;
 if (!window.isWebApp) {
+  // eslint-disable-next-line no-redeclare
   var { shell } = require('electron')
 }
 

@@ -6,6 +6,7 @@
 
 var electron;
 if (!window.isWebApp) {
+  // eslint-disable-next-line no-redeclare
   var electron = require('electron')
 }
 
@@ -20,6 +21,9 @@ export default {
   },
   mounted() {
     electron.ipcRenderer.on('update-target-url', this.onNewUrl)
+  },
+  beforeDestroy() {
+    electron.ipcRenderer.removeListener('update-target-url', this.onNewUrl)
   },
   computed: {
   },

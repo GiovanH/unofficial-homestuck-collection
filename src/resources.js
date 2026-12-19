@@ -263,8 +263,15 @@ const UrlFilterMixin = {
 
       for (let i = 0; i < media.length; i++) {
         const pseudMediaSrc = media[i].src.replace(RE_THIS_DOMAIN, '/')
-        // Need to use overwritable getResourceURL here to route before strict resolution
-        media[i].src = resolveURL(this.$getResourceURL(pseudMediaSrc))
+
+        if (/\.[0-9a-f]{8}\..{3,4}$/.exec(pseudMediaSrc)) {
+          // Detected webpacked URL
+          // pass?
+        } else {
+          // Need to use overwritable getResourceURL here to route before strict resolution
+          media[i].src = resolveURL(this.$getResourceURL(pseudMediaSrc))
+        }
+
         // if (media[i].src != pseudMediaSrc) {
         //   logger.debug("[filterL]", pseudMediaSrc, "->", media[i].src)
         // }

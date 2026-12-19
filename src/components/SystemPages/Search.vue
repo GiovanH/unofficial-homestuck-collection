@@ -27,7 +27,7 @@
           <!--  in {{lastSearch.filter}} -->
           <h2>{{results.length == 1000 ? '999+' : results.length}} results.</h2>
         </div>
-        <div v-for="(page, i) in results" :key="page.key" class="result">
+        <div v-for="(page, _i) in results" :key="page.key" class="result">
           <h2>
             <StoryPageLink titleOnly :mspaId='page.mspa_num'></StoryPageLink>
           </h2>

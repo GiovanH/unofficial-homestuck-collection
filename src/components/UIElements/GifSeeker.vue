@@ -115,6 +115,9 @@ export default {
         this.queueNextTimeout()
       }, timeout_ms)
     }
+  }, 
+  beforeDestroy() {
+    clearTimeout(this.autoplay_timeout)
   },
   watch: {
     'autoplay'(to, from) {

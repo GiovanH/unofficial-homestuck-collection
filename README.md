@@ -30,23 +30,36 @@ The "maintenance mode" means the current maintainer (me, GiovanH) is not activel
 The collection can also be built as a website and self-hosted. 
 You will need the asset pack available on the server, and the server will host files from the asset pack. 
 
-The easy way to host it is Docker:
+The easy way to host it is Docker. Images are published per release and per push to `main`:
 
 ```sh
+# Download the asset pack (do this once, if you aren't bringing your own)
+curl -fLO https://storage.homestuck.com/uhc/assets.zip && unzip assets.zip -d "uhc-assets" && rm assets.zip
+# Run the container
+docker run -p 8080:8080 -v "./uhc-assets/Asset_Pack:/assetpack:ro" ghcr.io/giovanh/unofficial-homestuck-collection-web:latest
+```
+
+Or build it yourself:
+
+```sh
+# Download the asset pack (do this once, if you aren't bringing your own)
+curl -fLO https://storage.homestuck.com/uhc/assets.zip && unzip assets.zip -d "uhc-assets" && rm assets.zip
+# Build (once, this will take a few minutes)
 docker build -t unofficial-homestuck-collection-web .
-docker run -p 8080:8080 -v "/path/to/Asset Pack V2:/assetpack:ro" unofficial-homestuck-collection-web
+# Run
+docker run -p 8080:8080 -v "./uhc-assets/Asset_Pack:/assetpack:ro" unofficial-homestuck-collection-web
 ```
 
 Then open <http://localhost:8080/>. Mods in the asset pack's `mods/` folder show up in the mod list. Mods that need Node.js or Electron features won't load.
 
 To serve some or all of the asset pack from elsewhere (like a CDN), set `ASSET_PACK_URL`. 
 Files missing from the mounted pack are redirected there. 
-*The CDN must send CORS headers.*
+*The CDN must send CORS headers*, like <https://filegarden.com>.
 
 A few pages in the pack (the Openbound flashes) link to `assets://` URLs that the server normally rewrites, so those must be in the mounted asset pack and won't use the CDN.
 
 ```sh
-docker run -p 8080:8080 -v "/path/to/Asset Pack V2:/assetpack:ro" -e ASSET_PACK_URL=https://cdn.example.com/AssetPack/ unofficial-homestuck-collection-web
+docker run -p 8080:8080 -v "./uhc-assets/Asset_Pack:/assetpack:ro" -e ASSET_PACK_URL=https://cdn.example.com/AssetPack/ unofficial-homestuck-collection-web
 ```
 
 To customize a deployment (default settings, extra pages, bundled mods, analytics), edit `webapp/browser.js.j2`.
@@ -65,7 +78,7 @@ All commands are run through `make`. The basics:
 - `make test` builds and launches the application
 - `make serve` runs the webapp locally in a non-electron browser
 - `make webapp` builds the site to `dist/`.
-- `make webapp-host ASSET_DIR="/path/to/Asset Pack V2"` hosts a production-ready built site on port 8080 (`ASSET_PACK_URL` works here too).
+- `make webapp-host ASSET_DIR="./uhc-assets/Asset_Pack"` hosts a production-ready built site on port 8080 (`ASSET_PACK_URL` works here too).
 
 To avoid passing environment variables like `ASSET_DIR` every time, put them in a `.env` file in the repository root (one `KEY=value` per line, no quotes).
 

@@ -1385,19 +1385,25 @@ async function tryExtractZipsForFilesystemIlliteratesAsync(tree) {
 
     await Promise.all(zip_archives.map(async zip_name => {
       const zip_path = path.join(modsDir, zip_name)
-      console.log(`Extracting ${zip_path} to ${outpath}`)
-      fs.createReadStream(zip_path).pipe(
-        unzipper.Extract({
-          path: outpath,
-          concurrency: 5
-        })
-      ).on('finish', function() {
-        setTimeout(() => fs.unlink(zip_path, err => {
-          if (err) console.log(err)
-        }), 1000) // OS doesn't release it right away even after finish
-      })
+      logger.info(`Extracting ${zip_path} to ${outpath}`)
+      try {
+        // Await within the promise
+        await fs.createReadStream(zip_path).pipe(
+          unzipper.Extract({
+            path: outpath,
+            concurrency: 5
+          })
+        ).promise()
+      } catch (e) {
+        logger.warn("Couldn't extract", zip_path, e)
+        return
+      }
+      setTimeout(() => fs.unlink(zip_path, err => {
+        if (err) logger.warn("Couldn't delete extracted zip", zip_path, err)
+      }), 1000) // OS doesn't release it right away even after finish
     }))
   }
+  return zip_archives.length > 0
 }
 
 async function loadModChoicesAsync(){
@@ -1425,17 +1431,23 @@ async function loadModChoicesAsync(){
         logger.warn("Asset pack exists but mods dir doesn't, making empty folder")
         fs.mkdirSync(modsDir)
       }
-      const tree = await crawlFileTree(modsDir, false)
+      let tree = await crawlFileTree(modsDir, false)
 
       try {
-        await tryExtractZipsForFilesystemIlliteratesAsync(tree)
+        // Anything we just unpacked postdates the crawl above, so look again
+        if (await tryExtractZipsForFilesystemIlliteratesAsync(tree))
+          tree = await crawlFileTree(modsDir, false)
       } catch (e) {
-        logger.info(e, "(who cares?)")
+        // Not fatal, but it's the only sign the user gets that their zip was bad
+        logger.warn("Couldn't extract zips in mods folder", e)
       }
 
       async function isRootValidMod(file_name) {
         if (/\.js$/.test(file_name))
           return true
+        // Extracted zips are unlinked on a delay, so they're still in the tree
+        if (/\.zip$/.test(file_name))
+          return false
         if (tree[file_name] === undefined) {
           if (await fsExistsAsync(path.join(modsDir, file_name, "mod.js")))
             return true

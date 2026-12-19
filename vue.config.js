@@ -105,6 +105,17 @@ module.exports = {
       ]
     }
   },
+  css: {
+    loaderOptions: {
+      scss: {
+        // sass-loader 10 only speaks the legacy JS API, and sass-loader 11+ needs
+        // webpack 5. Until then this is ~92 warnings a build with nothing to fix.
+        sassOptions: {
+          silenceDeprecations: ['legacy-js-api']
+        }
+      }
+    }
+  },
   chainWebpack: config => {
     config
       .plugin('buildinfo')

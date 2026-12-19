@@ -174,9 +174,16 @@ module.exports = {
       thumb: '/archive/collection/archive_tumblr.png'
     },
 
+    notif_flyvideo: {
+      title: 'UNLOCKED MUSIC VIDEO: FLY',
+      desc: 'Music video for Fly, from Mobius Trip and Hadron Kaleido',
+      url: 'assets://archive/music/mobius-trip-and-hadron-kaleido/Fly-CUDkBTYWtGk.mp4',
+      thumb: '/archive/notifications/notif_hsvol6mtahk.png'
+    },
+
     notif_songofskaia: {
       title: 'UNLOCKED ALBUM: SONG OF SKAIA',
-      desc: 'Click here to check it out!',
+      desc: 'New solo album by Mark Hadley',
       url: '/music/album/song-of-skaia',
       thumb: '/archive/notifications/notif_songofskaia.png'
     },
@@ -197,14 +204,14 @@ module.exports = {
 
     notif_symphonyoyo: {
       title: 'UNLOCKED ALBUMS: SYMPHONY IMPOSSIBLE TO PLAY & ONE YEAR OLDER',
-      desc: 'Click here to check them out!',
+      desc: 'New solo albums from Clark Powell and Erik Scheele',
       url: '/music',
       thumb: '/archive/notifications/notif_symphonyoyo.png'
     },
 
     notif_genesisfrog: {
       title: 'UNLOCKED ALBUM: GENESIS FROG',
-      desc: 'Click here to check it out!',
+      desc: 'New solo album by Alexander Rosetti',
       url: '/music/album/genesis-frog',
       thumb: '/archive/notifications/notif_genesisfrog.png'
     },
@@ -340,6 +347,9 @@ module.exports = {
     "006010": [ // Just after cascade
       "notif_hsvol8",
       "notif_tumblr"
+    ],
+    "006184": [ // Dec 8, 2011: fly music video
+      "notif_flyvideo"
     ],
     "006291": [ // Immediately after EOA6I1
       "notif_songofskaia"

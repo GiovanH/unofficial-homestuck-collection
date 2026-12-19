@@ -19,7 +19,7 @@
       <h2>Hello!</h2>
       <p>Let me tell you a story about a webcomic called <em>Homestuck</em>. The fourth in a series of “MS Paint Adventures” authored by Andrew Hussie from 2006 to 2016, it became wildly successful, in part because of its eclectic use of web technology like Adobe Flash and GIF animations.</p>
 
-      <p>However, with Flash finally being phased out at the end of 2020, <em>Homestuck</em> is in a precarious state. While there have been official attempts to preserve aspects of the original experience by VIZ Media (who have published <em>Homestuck</em> since 2018), the results have been mixed. With extra content scattered around the web in various states of decay, a solution was needed to preserve <em>Homestuck's</em> one-of-a-kind presentation and flair, for both returning readers and those new to the story.</p>
+      <p>However, with Flash finally being phased out at the end of 2020, <em>Homestuck</em> is in a precarious state. There have been official attempts to preserve aspects of the original experience by VIZ Media (2018-2023) and Homestuck Official (2023-). The results have been mixed. With content scattered around the web in various states of decay, a solution was needed to preserve <em>Homestuck's</em> one-of-a-kind presentation and flair, for both returning readers and those new to the story.</p>
 
       <p style="padding-bottom: 4em;">This self-contained collection contains <em>Homestuck</em> (with Flash elements fully intact), the other MS Paint Adventures, official <em>Homestuck</em> side-stories, and a variety of goodies for the enquiring reader, as well as a variety of unintrusive enhancements to the overall presentation, both for quality and convenience. Hopefully, this collection should be the best way to read <em>Homestuck</em>, and preserve what made it so special.</p>
 
@@ -37,7 +37,8 @@
         Homestuck was written for teenagers but contains adult topics as well as a laundry list of potential triggers. Here are some of the topics that come up:
       </p>
       <SpoilerBox>
-        <div class="scrollbox" style="max-height: 18em; margin: 1em 0;">
+        <div class="scrollbox" style="max-height: 18em;">
+          <!--  margin: 1em 0; -->
           <ul>
             <li v-for="cw in contentWarnings" v-text="cw" :key="cw" />
           </ul>
@@ -160,7 +161,7 @@ export default {
         "Reading Experience",
         "Getting Started",
         undefined,
-        "Validate"
+        (window.isWebApp ? undefined : "Validate") 
       ],
       contentWarnings: [
         'Slurs',

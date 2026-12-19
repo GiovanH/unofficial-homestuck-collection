@@ -148,7 +148,7 @@ export default {
         {
           id: 'wiki',
           type: 'info',
-          url: 'https://mspa.wikia.com/',
+          url: 'https://mspaintadventures.fandom.com',
           name: 'MSPA WIKI',
           desc: "The MSPA Wiki. A great database of character information and summaries. (Caution: hosted by fandom.com)"
         },
@@ -180,13 +180,13 @@ export default {
           name: 'wheals.github.io',
           desc: "wheals' Homestuck archive of social media, including various news interviews with Andrew."
         },
-        {
-          id: 'voxus',
-          type: 'work',
-          url: 'https://www.youtube.com/playlist?list=PLHO1rc05qiGtAidSBy_8jsEOlHXR6x4cd',
-          name: "Voxus: Let's Read Homestuck",
-          desc: "An extensive voice-acting readthrough of Homestuck. "
-        },
+        // {
+        //   id: 'voxus',
+        //   type: 'work',
+        //   url: 'https://www.youtube.com/playlist?list=PLHO1rc05qiGtAidSBy_8jsEOlHXR6x4cd',
+        //   name: "Voxus: Let's Read Homestuck",
+        //   desc: "An extensive voice-acting readthrough of Homestuck. "
+        // },
         // {
         //   id: 'omega',
         //   type: 'social',

@@ -7,7 +7,7 @@
           <p class="pageStatus">
             <strong>New reader mode</strong> set to 
             <strong>page {{$mspaOrVizNumber($newReaderCurrent)}}</strong> 
-            ({{$getChapter($newReaderCurrent)}})</strong>.
+            ({{$getChapter($newReaderCurrent)}}).
           </p>
           <div class="row">
             <div class="left">
@@ -129,14 +129,14 @@
       <div v-if="promptMspaMode" class="settings" >
         <dl>
           <template v-for="boolSetting in settingListBoolean">
-            <dt :key="boolSetting.model"><label>
-              <input type="checkbox" 
-                :name="boolSetting.model" 
-                :id="boolSetting.model" 
+            <dt :key="boolSetting.model + '-dt'"><label>
+              <input type="checkbox"
+                :name="boolSetting.model"
+                :id="boolSetting.model"
                 v-model="$localData.settings[boolSetting.model]"
-              >{{boolSetting.label}}</label></dt> 
+              >{{boolSetting.label}}</label></dt>
               <!-- the spacing here is made of glass -->
-            <label :for="boolSetting.model">
+            <label :for="boolSetting.model" :key="boolSetting.model + '-label'">
               <dd class="settingDesc" v-html="boolSetting.desc" />
             </label>
           </template>
@@ -176,13 +176,13 @@
 </template>
 
 <script>
-import StoryPageLink from '@/components/UIElements/StoryPageLink.vue'
+// import StoryPageLink from '@/components/UIElements/StoryPageLink.vue'
 
 export default {
   name: 'NewReaderControls',
   emits: ['enable', 'disable', 'change', 'test', 'ffchange'],
   components: { 
-    StoryPageLink 
+    // StoryPageLink 
   },
   props: {
     promptMspaMode: {
@@ -262,6 +262,11 @@ export default {
     }
   },
   methods: {
+    resetInput(){
+      // Discard input, reset to real current page (or first)
+      this.newReaderPageInput = (this.$newReaderCurrent && this.$mspaOrVizNumber(this.$newReaderCurrent)) ||
+        this.$mspaOrVizNumber('001901')
+    },
     genInputString(){
       // Returns a good string to use as the input.
       // Usually just the input string, but may reset it
@@ -350,6 +355,10 @@ export default {
       } else {
         // to viz mode
         const newto = this.$mspaToViz(this.newReaderPageInput)
+        if (!newto) {
+          this.$logger.warn("No viz page for", this.newReaderPageInput)
+          return
+        }
         this.$logger.info("to viz", newto.s, from, to, newto.p)
         this.newReaderPageInput = newto.p
         this.vizStory = newto.s
@@ -374,7 +383,6 @@ export default {
 <style scoped lang="scss">
   .newReaderControls {
     font-size: 14px;
-    font-weight: bolder;
     overflow-wrap: break-word;
     font-weight: initial;
     position: relative;

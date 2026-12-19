@@ -73,6 +73,8 @@ module.exports = {
 
         archive.extras['epilogues'] = epiloguesYaml
 
+        archive.music.albums['mobius-trip-and-hadron-kaleido'].bonus.push('Fly-CUDkBTYWtGk.mp4')
+
         // This whole mess is to account for the Homestuck Bandcamp page being fixed
         // Which means that basically every Bandcamp URL and embed has to be updated
 

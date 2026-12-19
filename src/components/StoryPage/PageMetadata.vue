@@ -39,8 +39,10 @@ export default {
       }
     },
     vizLink() {
+      // Pages with no viz equivalent render no link at all
       const viz = this.$mspaToViz(this.thisPage.pageId)
       if (viz) return `${viz.s}/&ZeroWidthSpace;${viz.p}`
+      return undefined
     }
   },
   methods: {

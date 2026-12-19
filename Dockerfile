@@ -26,6 +26,9 @@ ENV YARN_INSTALL_FLAGS="--frozen-lockfile --ignore-scripts"
 COPY package.json yarn.lock Makefile ./
 RUN make install
 
+# hack: trick vue-cli
+RUN echo electron > node_modules/electron/path.txt
+
 COPY . .
 
 RUN make webapp

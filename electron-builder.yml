@@ -26,6 +26,11 @@ win:
   asarUnpack: ['**/*.node']
   artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
+nsis:
+  # No ${arch}, so only the one installer covering both arches gets built.
+  # NsisTarget only splits per-arch when the name pattern contains ${arch}.
+  artifactName: ${productName}-${version}-${os}.${ext}
+
 mac:
   target:
     - target: dmg

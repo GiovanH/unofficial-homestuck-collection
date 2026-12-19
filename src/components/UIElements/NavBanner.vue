@@ -3,7 +3,7 @@
     <div class="navList">
       <template v-for="(group, gi) in urls">
         <ul :class="'nav' + (gi+1)" :key="'nav' + (gi+1)">
-          <li v-for="href in group">
+          <li v-for="href in group" :key="href">
             <a v-if="href == 'toggleJumpBox'" @click.prevent="toggleJumpBox()">{{getLabel(href)}}</a>
             <a v-else-if="href == 'toggleBookmarks'" @click.prevent="toggleBookmarks()">{{getLabel(href)}}</a>
             <a v-else :href="href">{{getLabel(href)}}</a>
@@ -48,7 +48,7 @@ export default {
           "/music"
         ],
         [
-          "/evenmore",
+          // "/evenmore",
           "/settings",
           "/credits"
         ]

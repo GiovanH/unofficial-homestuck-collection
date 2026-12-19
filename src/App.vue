@@ -19,7 +19,7 @@
     </div>
     <div id="app" class="mspa"  v-else>
       <Setup ref="uistyle" />
-      <ContextMenu ref="contextMenu" />
+      <ContextMenu ref="contextMenu" v-if="!$isWebApp" />
     </div>
   </div>
 </template>
@@ -384,7 +384,8 @@
 
       window.addEventListener('auxclick', event => {
         // ensure we use the link, in case the click has been received by a subelement
-        if (event.button == 2 && this.$refs.contextMenu) {
+        // refs can go stale, so extra-check for isWebApp to never use contextMenu in web mode
+        if (event.button == 2 && this.$refs.contextMenu && !this.$isWebApp) {
           event.preventDefault()
           this.$refs.contextMenu.open(event, event.target)
         } else {
@@ -407,11 +408,13 @@
 </script>
 
 <style lang="scss">
-@import "@/css/fonts.scss";
-@import "@/css/fa/scss/fontawesome.scss";
-@import "@/css/fa/scss/solid.scss";
+@use "@/css/fonts.scss";
+@use '@/css/mspaThemes.scss';
 
-@import '@/css/mspaThemes.scss';
+// Font Awesome's members
+@use "@/css/fa/scss/fontawesome.scss" as *;
+// Namespaced to keep its re-exports from colliding with fontawesome's
+@use "@/css/fa/scss/solid.scss" as solid;
 
   #window {
     position: relative;
@@ -426,13 +429,13 @@
   // TODO: Replace --headerHeight with dynamic sizing
   .addressBar {
     --headerHeight: 82px;
-    &.webapp {
+    .webapp & {
       --headerHeight: 29px;
     }
   }
   .noAddressBar {
     --headerHeight: 51px;
-    &.webapp {
+    .webapp & {
       --headerHeight: 0px;
     }
   }

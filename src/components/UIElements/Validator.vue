@@ -315,7 +315,7 @@ export default {
 </script>
 
 <style scoped lang="scss">
-@import '@/css/xpProgress.scss';
+@use '@/css/xpProgress.scss';
 
 p {
   // fuck you *unresets your css*

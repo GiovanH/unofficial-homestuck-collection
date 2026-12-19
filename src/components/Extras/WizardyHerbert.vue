@@ -126,6 +126,7 @@ export default {
         return `/${this.routeParams.base}/${Math.max(this.min_page, this.page_num - 1)}`
       else if (this.page_num != undefined)
         return `/${this.routeParams.base}/`
+      return undefined
     },
     next_page_url() {
       if (this.page_num == undefined)

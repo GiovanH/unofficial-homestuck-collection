@@ -276,9 +276,9 @@ export default {
             <p>Also see the <a href='http://hs.hiveswap.com/ezodiac/index.php'>Extended Zodiac</a>, an official personality quiz that assigns you a zodiac symbol based on your quiz answers and the Act 2 character preview <a href='http://hs.hiveswap.com/trollcall/'>Troll Call</a>, released as promotional material for the Hiveswap games.</p>
 
             <p>Hiveswap - <em>
-              <a href="https://store.steampowered.com/app/623940/HIVESWAP_Act_1/">Act 1</a> |
-              <a href="https://store.steampowered.com/app/1181840/HIVESWAP_Act_2/">Act 2</a> |
-              <a>Act 3</a> |
+              <a href="https://whatpumpkin.itch.io/hiveswap-act-1">Act 1</a> |
+              <a href="https://whatpumpkin.itch.io/hiveswap-act-2">Act 2</a> |
+              <a href="https://store.steampowered.com/app/4769040/HIVESWAP_ACT_3/">Act 3</a> |
               <a>Act 4</a>
             </em> </p>
             <p>Hauntswitch - <em>
