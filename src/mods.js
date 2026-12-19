@@ -18,6 +18,7 @@ if (!Array.prototype.toReversed) {
 var ipcMain, fs
 var store, store_mods, log
 if (!isWebApp) {
+  // eslint-disable-next-line no-redeclare
   var {ipcMain} = require('electron')
 
   log = require('electron-log')
@@ -145,6 +146,13 @@ if (ipcRenderer) {
 
 // Function exposed for SubSettingsModal, which directly writes to store
 
+function hashString(str) {
+  // djb2. fast, insecure
+  let hash = 5381
+  for (let i = 0; i < str.length; i++) hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0
+  return (hash >>> 0).toString(36)
+}
+
 function getModStoreKey(mod_id, k){
   if (k) {return `${getModStoreKey(mod_id)}.${k}`}
   return `${mod_id.replace('.', '-')}`
@@ -237,7 +245,7 @@ async function extractimods() {
     logger.error(`Couldn't read bundled tar data: webpack issue?`)
     throw e
   }
-  const [match, contentType, base64] = tardata.match(/^data:(.+);base64,(.*)$/)
+  const [_match, _contentType, base64] = tardata.match(/^data:(.+);base64,(.*)$/)
   const tar_buffer = Buffer.from(base64, 'base64')
 
   const outpath = path.join(assetDir, "archive")
@@ -406,40 +414,39 @@ async function doFullRouteCheck(){
 }
 
 function getEnabledMods() {
-  // Get modListEnabled from settings, even if vue is not loaded yet.
-  const list = ((isWebApp && window.vm)
-    ? [...window.vm.$localData.settings["modListEnabled"]]
-    : (store.has(store_modlist_key)
-        ? store.get(store_modlist_key)
-        : []))
+  const settings = ((typeof window !== 'undefined') && window.vm)
+    ? window.vm.$localData.settings
+    : (store.get('settings') || {})
+
+  const list = [...(settings.modListEnabled || [])]
 
   // Easy tweaks
 
   list.push("_twoToThree")
 
-  if (store.get('settings.unpeachy'))
+  if (settings.unpeachy)
     list.push("_unpeachy")
-  if (store.get('settings.pxsTavros'))
+  if (settings.pxsTavros)
     list.push("_pxsTavros")
-  if (store.get('settings.notitty'))
+  if (settings.notitty)
     list.push("_notitty")
-  if (!store.get('settings.newReader.limit'))
+  if (!(settings.newReader && settings.newReader.limit))
     list.push("_secret")
 
   // Complicated flash ones
 
-  if (store.get('settings.jsFlashes'))
+  if (settings.jsFlashes)
     list.push("_replaybound")
 
   // Soluslunes must load after bolin
-  if (store.get('settings.soluslunes'))
+  if (settings.soluslunes)
     list.push("_soluslunes")
 
   // Bolin must come before hqaudio in the stack so it loads after it.
-  if (store.get('settings.bolin'))
+  if (settings.bolin)
     list.push("_bolin")
 
-  if (store.get('settings.hqAudio'))
+  if (settings.hqAudio)
     list.push("_hqAudio")
 
   if (isWebApp) {
@@ -531,16 +538,18 @@ async function buildApi(mod) {
         return store_mods.set(getModStoreKey(mod._id, k), v)
       },
       get: (k, default_) => {
-        if (this_store_cache[k] != undefined) {
-          if (this_store_cache[k] == cached_undefined) return undefined
-          else return this_store_cache[k]
-        } else {
-          const v = store_mods.get(getModStoreKey(mod._id, k), default_)
-          this_store_cache[k] = (v == undefined ? cached_undefined : v)
-          return v
+        if (k in this_store_cache) {
+          const cached = this_store_cache[k]
+          return cached === cached_undefined ? undefined : cached
         }
+        // Don't cache default values (or set `has`)
+        if (!store_mods.has(getModStoreKey(mod._id, k))) return default_
+
+        const v = store_mods.get(getModStoreKey(mod._id, k))
+        this_store_cache[k] = (v === undefined ? cached_undefined : v)
+        return v
       },
-      has: (k) => this_store_cache[k] != undefined || store_mods.has(getModStoreKey(mod._id, k)),
+      has: (k) => (k in this_store_cache) || store_mods.has(getModStoreKey(mod._id, k)),
       delete: (k) => {
         delete this_store_cache[k]
         store_mods.delete(getModStoreKey(mod._id, k))
@@ -970,32 +979,39 @@ function getMainMixin(){
   const enabledModsJsPromise = getEnabledModsJsAsync() // Promise
   return {
     mounted() {
-      const addScssStyle = (style_id, body) => {
-        // Cache in store
+      const addScssStyle = (mod_id, style_id, body) => {
         const cache_id = `stylecache.${style_id}`
-        if (store_mods.has(cache_id)) {
+        const source_hash = hashString(body)
+        const cached = store_mods.get(cache_id)
+
+        if (cached && cached.hash === source_hash) {
           logger.info(`Using cached style ${style_id}`)
           this.stylesheets.push({
             id: style_id,
-            body: store_mods.get(cache_id)
+            body: cached.body
           })
-        } else {
-          importSassJs().then(SassJs => {
-            logger.info(`Compiling style ${style_id}`)
-            if (isWebApp) {
-              // TODO: Can webpack do this?
-              body = body.replace(/(assets:\/\/.+)(?=\);)/g, (match) => Resources.resolveAssetsProtocol(match))
+          return
+        }
+
+        importSassJs().then(SassJs => {
+          logger.info(`Compiling style ${style_id}`)
+          if (isWebApp) {
+            // TODO: Can webpack do this?
+            body = body.replace(/(assets:\/\/.+)(?=\);)/g, (match) => Resources.resolveAssetsProtocol(match))
+          }
+          SassJs.compile(body, (result) => {
+            // Inside a callback, so can't just throw
+            if (result.status !== 0) {
+              onModLoadFail([mod_id], Error(`Couldn't compile ${style_id}: ${result.formatted || result.message}`))
+              return
             }
-            SassJs.compile(body, (result) => {
-              if (result.status !== 0) throw Error(JSON.stringify(result))
-              store_mods.set(cache_id, result.text)
-              this.stylesheets.push({
-                id: style_id,
-                body: result.text
-              })
+            store_mods.set(cache_id, {hash: source_hash, body: result.text})
+            this.stylesheets.push({
+              id: style_id,
+              body: result.text
             })
           })
-        }
+        }).catch(err => onModLoadFail([mod_id], err))
       }
 
       enabledModsJsPromise.then(modules => {
@@ -1019,10 +1035,10 @@ function getMainMixin(){
               if (customstyle.source) {
                 const scss_path = path.resolve(js._mod_root_dir, customstyle.source)
                 readTextAsync(scss_path)
-                  .then(body => addScssStyle(style_id, body))
+                  .then(body => addScssStyle(js._id, style_id, body))
                   .catch(err => onModLoadFail([js._id], err))
               } else if (customstyle.body) {
-                addScssStyle(style_id, customstyle.body)
+                addScssStyle(js._id, style_id, customstyle.body)
               } else {
                 throw Error("Styles must define some sort of body!")
               }
@@ -1034,7 +1050,7 @@ function getMainMixin(){
               const theme_class = `theme-${js._id}-${i}`
               const scss_path = path.resolve(js._mod_root_dir, theme.source)
               readTextAsync(scss_path)
-                .then(body => addScssStyle(theme_class, `#app.${theme_class}, #app > .${theme_class} {\n${body}\n}`))
+                .then(body => addScssStyle(js._id, theme_class, `#app.${theme_class}, #app > .${theme_class} {\n${body}\n}`))
                 .catch(err => onModLoadFail([js._id], err))
             })
 
@@ -1074,7 +1090,7 @@ function getMainMixin(){
               if (component.scss) {
                 const style_id = `browserpage-style-${componentTag}`
                 const sass_body = `.tabFrame [data-component='${componentTag}'] {\n${reset_sass}\n${component.scss}\n}`
-                addScssStyle(style_id, sass_body)
+                addScssStyle(js._id, style_id, sass_body)
               }
             })
 
@@ -1085,7 +1101,7 @@ function getMainMixin(){
               if (component.scss) {
                 const style_id = `browsertoolbar-style-${js._id}-${componentTag}`
                 const sass_body = `#tabBar [data-component='${js._id}-${componentTag}'] {\n${component.scss}\n}`
-                addScssStyle(style_id, sass_body)
+                addScssStyle(js._id, style_id, sass_body)
               }
             })
           } catch (e) {
